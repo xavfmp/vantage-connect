@@ -7,7 +7,12 @@ export const dictionaries = {
     steady: 'steady', humidity: 'Humidity', dewPoint: 'dew point', sun: 'Sun', uv: 'UV',
     sunrise: 'sunrise', sunset: 'sunset', last24: 'Last 24 hours', noData: 'No data yet',
     tempShort: 'Temperature', windShort: 'Wind', rainShort: 'Rain', pressureShort: 'Pressure',
-    compass: 'N,NE,E,SE,S,SW,W,NW',
+    compass: 'N,NE,E,SE,S,SW,W,NW', home: 'Now', graphs: 'Graphs', day: '24 h', week: '7 d',
+    monthTab: 'Month', year: 'Year', custom: 'Dates', previous: 'Previous period',
+    next: 'Next period', compare: 'Compare with the year before', average: 'average',
+    total: 'total', maxGust: 'max gust', windRose: 'Wind rose', solar: 'Solar radiation',
+    from: 'From', to: 'to', calmShare: 'calm',
+    dailyMax: 'daily max', dailyMin: 'daily min', loading: 'Loading', failed: 'Data unavailable',
   },
   fr: {
     live: 'En direct', offline: 'Hors ligne', temperature: 'Température', feelsLike: 'ressentie',
@@ -16,7 +21,13 @@ export const dictionaries = {
     steady: 'stable', humidity: 'Humidité', dewPoint: 'point de rosée', sun: 'Soleil', uv: 'UV',
     sunrise: 'lever', sunset: 'coucher', last24: 'Dernières 24 heures',
     noData: 'Pas encore de données', tempShort: 'Température', windShort: 'Vent',
-    rainShort: 'Pluie', pressureShort: 'Pression', compass: 'N,NE,E,SE,S,SO,O,NO',
+    rainShort: 'Pluie', pressureShort: 'Pression', compass: 'N,NE,E,SE,S,SO,O,NO', home: 'Accueil', graphs: 'Graphiques', day: '24 h',
+    week: '7 j', monthTab: 'Mois', year: 'Année', custom: 'Dates', previous: 'Période précédente',
+    next: 'Période suivante', compare: "Comparer à l'année précédente", average: 'moyenne',
+    total: 'total', maxGust: 'rafale max', windRose: 'Rose des vents', solar: 'Rayonnement solaire',
+    from: 'Du', to: 'au', calmShare: 'calme',
+    dailyMax: 'max du jour', dailyMin: 'min du jour', loading: 'Chargement',
+    failed: 'Données indisponibles',
   },
 };
 

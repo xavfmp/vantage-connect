@@ -66,10 +66,10 @@
   });
 </script>
 
-<header>
-  <h1>{station.name || 'vantage-connect'}</h1>
+<div class="between">
+  <span></span>
   <span class="status" class:off={!online}>● {online ? t('live') : t('offline')}</span>
-</header>
+</div>
 
 <div class="tiles">
   <section class="card wide">
@@ -135,8 +135,8 @@
     {/each}
   </div>
   {#if rows.length}
-    <Chart points={series} unit={unit(selected.kind)} timeZone={station.timezone}
-      language={station.language} bars={selected.bars} />
+    <Chart series={[{ name: t(selected.label), points: series, bars: selected.bars }]}
+      unit={unit(selected.kind)} timeZone={station.timezone} language={station.language} />
   {:else}
     <p class="detail">{t('noData')}</p>
   {/if}
