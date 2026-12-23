@@ -1,13 +1,22 @@
 <!-- SPDX-License-Identifier: 0BSD -->
 <script>
   import { onMount } from 'svelte';
+  import Archives from './Archives.svelte';
   import Graphs from './Graphs.svelte';
   import Home from './Home.svelte';
+  import Records from './Records.svelte';
   import { translator } from './lib/i18n.js';
   import { getJson } from './lib/api.js';
 
   let station = $state(null);
-  let page = $state(location.hash);
+  let hash = $state(location.hash);
+  const PAGES = [
+    { hash: '#/', name: 'home', view: Home },
+    { hash: '#/graphs', name: 'graphs', view: Graphs },
+    { hash: '#/records', name: 'recordsTab', view: Records },
+    { hash: '#/archives', name: 'archives', view: Archives },
+  ];
+  const current = $derived(PAGES.find((p) => p.hash === hash) ?? PAGES[0]);
   const t = $derived(translator(station?.language));
 
   onMount(() => {
@@ -27,18 +36,19 @@
   });
 </script>
 
-<svelte:window onhashchange={() => (page = location.hash)} />
+<svelte:window onhashchange={() => (hash = location.hash)} />
 
 <main>
   {#if station}
     <header>
       <h1>{station.name || 'vantage-connect'}</h1>
       <nav>
-        <a href="#/" aria-current={page === '#/graphs' ? undefined : 'page'}>{t('home')}</a>
-        <a href="#/graphs" aria-current={page === '#/graphs' ? 'page' : undefined}>{t('graphs')}</a>
+        {#each PAGES as p (p.hash)}
+          <a href={p.hash} aria-current={p === current ? 'page' : undefined}>{t(p.name)}</a>
+        {/each}
       </nav>
     </header>
-    {#if page === '#/graphs'}<Graphs {station} />{:else}<Home {station} />{/if}
+    <current.view {station} />
   {:else}
     <p class="detail">…</p>
   {/if}
