@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from .clock import check_and_sync, near_archive_boundary
+from .clock import check_and_sync, near_archive_boundary, seconds_to_slot
 from .config import Settings
 from .davis.client import DavisClient, StationError
 from .davis.frames import FrameError
@@ -15,6 +15,9 @@ from .db import Database
 from .state import LiveState
 
 log = logging.getLogger(__name__)
+
+
+ARCHIVE_MARGIN_S = 20  # time left to the station to store the record of an interval
 
 
 class Collector:
@@ -109,6 +112,12 @@ class Collector:
             await asyncio.sleep(delay)
             delay = min(delay * 2, self._backoff[1])
 
+    def catch_up_delay(self, now: float) -> float:
+        """Wait before the next archive download: shortly after the current interval ends, when
+        the station has written the record, and never longer than the catch-up period."""
+        to_record = seconds_to_slot(now, self.interval_min * 60, ARCHIVE_MARGIN_S)
+        return min(to_record, self._catchup_interval)
+
     async def _session(self) -> None:
         self._reached_ready = False
         self._client = self._client_factory()
@@ -118,7 +127,7 @@ class Collector:
         self.state.health["last_error"] = None
         self._reached_ready = True
         await self.catch_up()
-        next_catchup = time.monotonic() + self._catchup_interval
+        next_catchup = time.monotonic() + self.catch_up_delay(time.time())
         next_clock = time.monotonic()
         while True:
             started = time.monotonic()
@@ -135,7 +144,7 @@ class Collector:
                 next_clock = time.monotonic() + wait
             if time.monotonic() >= next_catchup:
                 await self.catch_up()
-                next_catchup = time.monotonic() + self._catchup_interval
+                next_catchup = time.monotonic() + self.catch_up_delay(time.time())
             rest = self.settings.loop_interval_s - (time.monotonic() - started)
             if rest > 0:
                 await asyncio.sleep(rest)

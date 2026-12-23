@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from ftplib import FTP
 from zoneinfo import ZoneInfo
 
+from .clock import seconds_to_slot
 from .config import Settings
 from .db import Database
 from .derived import dew_point_c
@@ -24,6 +25,7 @@ log = logging.getLogger(__name__)
 
 VERSION = "vantage-connect-0.1"
 MAX_AGE_S = 1200  # do not upload data older than 20 minutes
+AFTER_BOUNDARY_S = 60  # publish once the newest archive record has been downloaded
 
 
 def _num(value: float | None, places: int = 1) -> str:
@@ -140,8 +142,12 @@ class InfoclimatPublisher:
         finally:
             ftp.quit()
 
+    def next_delay(self, now: float) -> float:
+        """Wait before the next publication, aligned on the interval boundaries."""
+        return seconds_to_slot(now, self.settings.static_interval_s, AFTER_BOUNDARY_S)
+
     async def run(self) -> None:
         """Publish every `static_interval_s` seconds until cancelled."""
         while True:
-            await asyncio.sleep(self.settings.static_interval_s)
+            await asyncio.sleep(self.next_delay(self.clock()))
             await self.publish()

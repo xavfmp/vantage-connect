@@ -51,3 +51,8 @@ async def check_and_sync(client: DavisClient, now: datetime, settings: Settings,
     if abs(remaining) > VERIFY_TOLERANCE_S:
         return ClockResult(drift, "failed", f"still {remaining:.1f} s off after SETTIME")
     return ClockResult(drift, "synced")
+
+
+def seconds_to_slot(now: float, period_s: int, offset_s: int) -> float:
+    """Seconds from `now` (epoch) to the next instant `k * period_s + offset_s`, always > 0."""
+    return period_s - (now - offset_s) % period_s

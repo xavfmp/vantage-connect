@@ -1,7 +1,8 @@
 # Infoclimat "StatIC" publication
 
 vantage-connect can feed the [StatIC network](https://www.infoclimat.fr/stations/static.php) of the
-Infoclimat association: every `STATIC_INTERVAL_S` seconds it builds a `key=value` text file from the
+Infoclimat association: every `STATIC_INTERVAL_S` seconds (aligned on the clock, one minute after
+the boundary, so that the newest record is in) it builds a `key=value` text file from the
 archive, writes it to `STATIC_PATH` and uploads it by FTP as `static.txt`.
 
 ## Setup
