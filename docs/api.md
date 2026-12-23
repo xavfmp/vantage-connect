@@ -105,6 +105,18 @@ One page of records for a table: `{"total", "filtered", "rows"}`.
 | `fields` | all | Archive columns, stored or derived |
 | `from`, `to` | whole archive | Records with `from < ts <= to` |
 
+## `GET /api/windrose`
+
+Wind direction frequencies between `from` and `to` (default: last 24 h).
+
+```json
+{"from": 1782856800, "to": 1782943200, "total": 288, "calm": 12, "bounds": [3, 6, 10, 15],
+ "sectors": [[4, 9, 1, 0, 0], "... 16 entries, north first, clockwise"]}
+```
+
+Each sector counts records per speed class: below `bounds[0]` m/s, ..., at or above the last bound.
+`calm` counts records under 0.5 m/s; `total` includes them.
+
 ## `GET /api/archive/latest`
 
 The most recent archive record with all columns (`404` when the archive is empty).

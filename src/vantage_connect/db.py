@@ -111,6 +111,24 @@ class Database:
             row = res.first()
             return None if row is None else row[0]
 
+    async def wind_counts(self, start: float, end: float, calm: float,
+                          bounds: list[float]) -> list[tuple[int | None, int, int]]:
+        """(sector, speed class, records) with start < ts <= end; sector None means calm.
+
+        16 sectors, 0 = north; class i holds speeds below `bounds[i]`, the last one the rest.
+        Records without a speed, or without a direction while windy, are left out.
+        """
+        classes = " ".join(f"WHEN wind_speed_ms < {float(b)} THEN {i}" for i, b in enumerate(bounds))
+        query = text(
+            f"SELECT CASE WHEN wind_speed_ms < {float(calm)} THEN NULL "
+            "ELSE CAST((wind_dir_deg + 11.25) / 22.5 AS INTEGER) % 16 END AS sector, "
+            f"CASE {classes} ELSE {len(bounds)} END AS speed_class, COUNT(*) "
+            "FROM archive WHERE ts > :a AND ts <= :b AND wind_speed_ms IS NOT NULL "
+            f"AND (wind_dir_deg IS NOT NULL OR wind_speed_ms < {float(calm)}) "
+            "GROUP BY sector, speed_class")
+        async with self.engine.connect() as conn:
+            return [tuple(r) for r in await conn.execute(query, {"a": start, "b": end})]
+
     async def windrun_km(self, start: float, end: float) -> float:
         """Wind travelled in (start, end]: sum of speed (km/h) x interval (h)."""
         async with self.engine.connect() as conn:

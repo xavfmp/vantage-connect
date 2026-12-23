@@ -58,6 +58,10 @@ async def observation_stream(state: LiveState):
         sub.close()
 
 
+CALM_MS = 0.5  # below this, the wind has no meaningful direction
+ROSE_BOUNDS_MS = [3, 6, 10, 15]  # upper limits of the wind rose speed classes
+
+
 def _parse_time(value: str, tz: ZoneInfo) -> int:
     try:
         if value.lstrip("-").isdigit():
@@ -209,6 +213,24 @@ def create_app(settings: Settings, db: Database, state: LiveState,
                  **{n: DERIVED[n][1](*(r[c] for c in DERIVED[n][0])) if n in DERIVED else r[n]
                     for n in names}} for r in rows]
         return {"total": total, "filtered": found, "rows": rows}
+
+    @app.get("/api/windrose")
+    async def windrose(from_: str | None = Query(None, alias="from"), to: str | None = None):
+        """Number of archive records per wind direction (16 sectors) and speed class."""
+        end = _parse_time(to, tz) if to else int(time.time())
+        start = _parse_time(from_, tz) if from_ else end - DAY
+        if start > end:
+            raise HTTPException(400, "'from' must not be after 'to'")
+        sectors = [[0] * (len(ROSE_BOUNDS_MS) + 1) for _ in range(16)]
+        calm = total = 0
+        for sector, speed_class, n in await db.wind_counts(start, end, CALM_MS, ROSE_BOUNDS_MS):
+            total += n
+            if sector is None:
+                calm += n
+            else:
+                sectors[sector][speed_class] += n
+        return {"from": start, "to": end, "total": total, "calm": calm,
+                "bounds": ROSE_BOUNDS_MS, "sectors": sectors}
 
     @app.get("/api/archive/latest")
     async def archive_latest():
