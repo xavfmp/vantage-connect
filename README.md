@@ -66,6 +66,11 @@ measurement followed by a factor, an offset or both (`pressure_hpa*1.01+0.5`). M
 and published; data already in the database is left as is, and the console display is unaffected.
 Rain cannot be corrected.
 
+## Web interface
+
+`docker compose up -d` also starts a web interface on port 8080 (`WEB_PORT`): live conditions and the
+last 24 hours. See [docs/webgui.md](docs/webgui.md).
+
 ## HTTP API
 
 Interactive documentation is served at `/docs` (OpenAPI). Summary — details in [docs/api.md](docs/api.md):

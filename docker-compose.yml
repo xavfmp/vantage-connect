@@ -11,3 +11,12 @@ services:
       # - /srv/www/html:/realtime
     ports:
       - "8000:8000"
+
+  # Web interface; reads everything from the API above.
+  webgui:
+    build: ./webgui
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${WEB_PORT:-8080}:80"
