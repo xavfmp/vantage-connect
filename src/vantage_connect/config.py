@@ -12,7 +12,8 @@ from .calibration import Calibration
 class Settings(BaseSettings):
     """Settings; each field is read from the environment variable of the same name (upper case)."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore",
+                                      hide_input_in_errors=True)
 
     station_host: str
     station_port: int = 22222
@@ -32,6 +33,15 @@ class Settings(BaseSettings):
     realtime_txt_path: str = ""
     realtime_txt_none: str = "NULL"
     realtime_txt_version: str = "5.2.0"
+    pwsweather_enabled: bool = False
+    pwsweather_station_id: str = ""
+    pwsweather_password: SecretStr = SecretStr("")
+    wunderground_enabled: bool = False
+    wunderground_station_id: str = ""
+    wunderground_key: SecretStr = SecretStr("")
+    windy_enabled: bool = False
+    windy_station_id: str = ""
+    windy_password: SecretStr = SecretStr("")
     static_enabled: bool = False
     static_station_id: str = ""
     static_path: str = ""
@@ -39,6 +49,20 @@ class Settings(BaseSettings):
     static_ftp_server: str = "ftp.infoclimat.fr"
     static_ftp_user: str = ""
     static_ftp_password: SecretStr = SecretStr("")
+
+    @model_validator(mode="after")
+    def _uploads_need_credentials(self) -> "Settings":
+        for name, enabled, values in (
+                ("PWSWEATHER", self.pwsweather_enabled,
+                 (self.pwsweather_station_id, self.pwsweather_password.get_secret_value())),
+                ("WUNDERGROUND", self.wunderground_enabled,
+                 (self.wunderground_station_id, self.wunderground_key.get_secret_value())),
+                ("WINDY", self.windy_enabled,
+                 (self.windy_station_id, self.windy_password.get_secret_value()))):
+            if enabled and not all(values):
+                raise ValueError(f"{name}_STATION_ID and its password or key are required "
+                                 f"when {name}_ENABLED=true")
+        return self
 
     @model_validator(mode="after")
     def _calibration_is_readable(self) -> "Settings":

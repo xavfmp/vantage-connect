@@ -97,6 +97,11 @@ from WeeWX: [docs/migrating-from-weewx.md](docs/migrating-from-weewx.md).
 Optional Cumulus-format file (58 fields) rewritten after every live reading, byte-compatible with
 what the WeeWX `user.crt` extension produces. See [docs/realtime-txt.md](docs/realtime-txt.md).
 
+## Uploads
+
+The newest archive record can be sent to PWSWeather, Weather Underground and Windy Stations; see
+[docs/uploads.md](docs/uploads.md).
+
 ## Infoclimat (StatIC)
 
 Optional publication of a StatIC file by FTP, see [docs/infoclimat-static.md](docs/infoclimat-static.md).
