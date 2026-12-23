@@ -13,16 +13,25 @@
   let { points, unit, timeZone, language, bars = false } = $props();
   let element;
   let chart = $state.raw(null);
+  let theme = $state(0); // bumped when the device switches between light and dark
 
   onMount(() => {
     chart = init(element);
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(element);
-    return () => { observer.disconnect(); chart.dispose(); };
+    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const repaint = () => theme++;
+    scheme.addEventListener('change', repaint);
+    return () => {
+      scheme.removeEventListener('change', repaint);
+      observer.disconnect();
+      chart.dispose();
+    };
   });
 
   $effect(() => {
     if (!chart) return;
+    theme; // redraw with the colors of the new theme
     const css = getComputedStyle(element);
     const color = (name) => css.getPropertyValue(name).trim();
     const time = (ms) => localTime(ms / 1000, timeZone, language);
