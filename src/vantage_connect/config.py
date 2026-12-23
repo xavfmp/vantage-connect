@@ -6,6 +6,8 @@ from functools import lru_cache
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .calibration import Calibration
+
 
 class Settings(BaseSettings):
     """Settings; each field is read from the environment variable of the same name (upper case)."""
@@ -19,6 +21,7 @@ class Settings(BaseSettings):
     db_path: str = "/data/vantage.db"
     rain_click_mm: float = 0.2
     loop_interval_s: float = 2.0
+    calibration: str = ""
     clock_sync: bool = True
     clock_check_interval: int = 14400
     clock_max_drift: int = 5
@@ -36,6 +39,11 @@ class Settings(BaseSettings):
     static_ftp_server: str = "ftp.infoclimat.fr"
     static_ftp_user: str = ""
     static_ftp_password: SecretStr = SecretStr("")
+
+    @model_validator(mode="after")
+    def _calibration_is_readable(self) -> "Settings":
+        Calibration.parse(self.calibration)
+        return self
 
     @model_validator(mode="after")
     def _static_needs_id_and_path(self) -> "Settings":

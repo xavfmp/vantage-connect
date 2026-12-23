@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .calibration import Calibration
 from .clock import check_and_sync, near_archive_boundary, seconds_to_slot
 from .config import Settings
 from .davis.client import DavisClient, StationError
@@ -36,10 +37,18 @@ class Collector:
         self._near_boundary = near_boundary
         self._on_observation = on_observation
         self._chunk_pages = max(catchup_chunk_pages, 8)  # must exceed the 2 h re-read margin
+        self._calibration = Calibration.parse(settings.calibration)
         self._tz = ZoneInfo(settings.station_tz)
         self._client: DavisClient | None = None
         self.interval_min = 5
         self._reached_ready = False
+
+    async def _read_live(self) -> dict:
+        (obs,) = await self._client.read_loops(1)
+        return self._calibration.apply(obs)
+
+    async def _store(self, rows: list[dict]) -> int:
+        return await self.db.insert_archive([self._calibration.apply(r) for r in rows])
 
     async def catch_up(self) -> int:
         """Download archive records newer than the last stored one; returns rows inserted.
@@ -54,19 +63,18 @@ class Collector:
             while True:
                 after = await self.db.latest_ts() or 0
                 chunk = await self._client.dmpaft_chunk(after, self.interval_min, self._chunk_pages)
-                inserted = await self.db.insert_archive(chunk.rows)
+                inserted = await self._store(chunk.rows)
                 total += inserted
                 if chunk.complete:
                     break
                 if inserted == 0:  # no progress: fall back to one uninterrupted download
                     log.warning("catch-up chunk made no progress, downloading the rest in one go")
                     rows = await self._client.dmpaft(after, self.interval_min)
-                    total += await self.db.insert_archive(rows)
+                    total += await self._store(rows)
                     break
                 log.info("catch-up: %d records stored so far (up to ts %s)", total,
                          chunk.rows[-1]["ts"])
-                (obs,) = await self._client.read_loops(1)
-                self.state.update(obs)
+                self.state.update(await self._read_live())
             if total:
                 log.info("catch-up done: %d new archive records", total)
             return total
@@ -131,7 +139,7 @@ class Collector:
         next_clock = time.monotonic()
         while True:
             started = time.monotonic()
-            (obs,) = await self._client.read_loops(1)
+            obs = await self._read_live()
             self.state.update(obs)
             if self._on_observation is not None:
                 try:

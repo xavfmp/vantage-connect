@@ -57,6 +57,15 @@ Clock synchronisation never runs during an archive catch-up or within 30 s of an
 boundary. A drift larger than one hour is not corrected automatically; it is reported as
 `clock_warning` in `/api/health`.
 
+### Corrections
+
+`CALIBRATION=wind*0.80, temp_out_c-0.3` corrects readings as they leave the station: each entry is a
+measurement followed by a factor, an offset or both (`pressure_hpa*1.01+0.5`). Measurements: `wind`
+(all wind speeds), `wind_speed_ms`, `wind_gust_ms`, `wind_avg_10min_ms`, `temp_out_c`, `temp_in_c`,
+`hum_out`, `hum_in`, `pressure_hpa`, `uv_index`, `solar_wm2`. Corrected values are what gets stored
+and published; data already in the database is left as is, and the console display is unaffected.
+Rain cannot be corrected.
+
 ## HTTP API
 
 Interactive documentation is served at `/docs` (OpenAPI). Summary — details in [docs/api.md](docs/api.md):
