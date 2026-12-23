@@ -8,6 +8,8 @@ Independent fixes, all replacing values by NULL (never deleting rows):
                            reports "no data" instead of a false "no rain".
   --max-rain-rate MMH      rain_rate_mmh above MMH: electrical glitches of the tipping bucket.
   --hum-invalid FROM TO    hum_out from FROM to TO (inclusive): outdoor humidity sensor failure.
+  --wind-dir-invalid FROM TO
+                           wind_dir_deg from FROM to TO (inclusive): wind vane failure. Speeds stay.
 
 Example:
   python scripts/clean_history.py /data/vantage.db --rain-valid-from 2024-01-01T00:00 \
@@ -24,7 +26,8 @@ def parse_utc(value: str) -> int:
 
 
 def clean(con: sqlite3.Connection, rain_valid_from: int | None, max_rain_rate: float | None,
-          apply: bool, hum_invalid: tuple[int, int] | None = None) -> dict[str, int]:
+          apply: bool, hum_invalid: tuple[int, int] | None = None,
+          wind_dir_invalid: tuple[int, int] | None = None) -> dict[str, int]:
     """Return how many rows each fix touches (and perform the fixes when `apply`)."""
     todo = []
     if rain_valid_from is not None:
@@ -38,6 +41,11 @@ def clean(con: sqlite3.Connection, rain_valid_from: int | None, max_rain_rate: f
         todo.append(("humidity_in_fault_period",
                      "WHERE ts BETWEEN :a AND :b AND hum_out IS NOT NULL",
                      "SET hum_out = NULL", {"a": hum_invalid[0], "b": hum_invalid[1]}))
+    if wind_dir_invalid is not None:
+        todo.append(("wind_direction_in_fault_period",
+                     "WHERE ts BETWEEN :a AND :b AND wind_dir_deg IS NOT NULL",
+                     "SET wind_dir_deg = NULL",
+                     {"a": wind_dir_invalid[0], "b": wind_dir_invalid[1]}))
     report = {}
     with con:
         for name, where, setter, params in todo:
@@ -53,13 +61,17 @@ def main() -> int:
     ap.add_argument("--rain-valid-from", type=parse_utc, metavar="DATE")
     ap.add_argument("--max-rain-rate", type=float, metavar="MMH")
     ap.add_argument("--hum-invalid", type=parse_utc, nargs=2, metavar=("FROM", "TO"))
+    ap.add_argument("--wind-dir-invalid", type=parse_utc, nargs=2, metavar=("FROM", "TO"))
     ap.add_argument("--apply", action="store_true", help="write the changes (default: dry run)")
     a = ap.parse_args()
-    if a.rain_valid_from is None and a.max_rain_rate is None and a.hum_invalid is None:
-        ap.error("give at least one of --rain-valid-from / --max-rain-rate / --hum-invalid")
+    if all(v is None for v in (a.rain_valid_from, a.max_rain_rate, a.hum_invalid,
+                               a.wind_dir_invalid)):
+        ap.error("give at least one of --rain-valid-from / --max-rain-rate / --hum-invalid / "
+                 "--wind-dir-invalid")
     con = sqlite3.connect(a.db_path)
     report = clean(con, a.rain_valid_from, a.max_rain_rate, a.apply,
-                   tuple(a.hum_invalid) if a.hum_invalid else None)
+                   tuple(a.hum_invalid) if a.hum_invalid else None,
+                   tuple(a.wind_dir_invalid) if a.wind_dir_invalid else None)
     for name, n in report.items():
         print(f"{name}: {n} rows {'set to NULL' if a.apply else 'would be set to NULL (dry run)'}")
     return 0

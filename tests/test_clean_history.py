@@ -48,3 +48,15 @@ def test_humidity_fault_period_is_nulled_and_nothing_else():
     rows = con.execute("SELECT ts, hum_out, temp_out_c FROM archive ORDER BY ts").fetchall()
     assert [r[1] for r in rows] == [1, None, None, None, 1]
     assert [r[2] for r in rows] == [10.0, 11.0, 12.0, 13.0, 14.0]
+
+
+def test_wind_direction_fault_period_keeps_speed():
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE archive (ts INTEGER PRIMARY KEY, wind_dir_deg REAL, "
+                "wind_speed_ms REAL)")
+    con.executemany("INSERT INTO archive VALUES (?, ?, ?)",
+                    [(100, 90.0, 1.0), (200, 0.0, 2.0), (300, 45.0, 3.0), (400, 180.0, 4.0)])
+    report = ch.clean(con, None, None, apply=True, wind_dir_invalid=(200, 300))
+    assert report == {"wind_direction_in_fault_period": 2}
+    assert con.execute("SELECT wind_dir_deg, wind_speed_ms FROM archive ORDER BY ts").fetchall() \
+        == [(90.0, 1.0), (None, 2.0), (None, 3.0), (180.0, 4.0)]
