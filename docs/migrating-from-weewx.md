@@ -50,8 +50,8 @@ Roll-back: `docker compose down`, then start WeeWX again (it recovers the gap fr
 
 ## What is not replaced
 
-Uploads (PWSWeather, Weather Underground, StationRegistry…), the Seasons skin and other WeeWX
-reports. The Cumulus `realtime.txt` is covered, see [realtime-txt.md](realtime-txt.md).
+Uploads other than those in [uploads.md](uploads.md) and [Infoclimat](infoclimat-static.md)
+(StationRegistry, CWOP…) and the WeeWX skins: the [web interface](webgui.md) takes their place. The Cumulus `realtime.txt` is covered, see [realtime-txt.md](realtime-txt.md).
 
 ---
 License: 0BSD, same as the code (see [LICENSE](../LICENSE)).

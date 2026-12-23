@@ -1,26 +1,42 @@
 # vantage-connect
 
+**English** · [Français](README.fr.md)
+
 A lightweight, WeeWX-like collector for the **Davis Vantage Pro2 with the Ethernet datalogger
-(WeatherLinkIP)**. It runs as a single Docker container and provides:
+(WeatherLinkIP)**. It runs under Docker (a collector and an optional web interface) and provides:
 
 - live observations (LOOP/LOOP2) over HTTP and Server-Sent Events;
 - the console archive (DMPAFT), stored in SQLite and queried over HTTP;
 - automatic clock synchronisation of the console;
 - an importer for an existing WeeWX MySQL history;
+- a web interface: live conditions, graphs, records, reports, and widgets to embed in other sites;
+- optional uploads to PWSWeather, Weather Underground, Windy and Infoclimat;
 - an optional Cumulus-style `realtime.txt`, compatible with the WeeWX `user.crt` extension.
 
 It supports one hardware family only (Vantage Pro2 / Vue with a WeatherLinkIP datalogger, TCP port 22222)
-and deliberately stays small: no plug-in system, no report generator, no uploaders.
+and deliberately stays small: no plug-in system, no skins.
 
 > **The datalogger accepts only one TCP client at a time.** Stop WeeWX (or any other software talking
 > to the station) before starting vantage-connect, and vice versa.
 
 ## Quick start
 
+With the published images (details in [docs/install.md](docs/install.md)):
+
 ```bash
-cp .env.example .env        # edit STATION_HOST, STATION_TZ, ELEVATION_M, RAIN_CLICK_MM
-docker compose up -d --build
+mkdir vantage-connect && cd vantage-connect
+curl -fLO https://raw.githubusercontent.com/xavfmp/vantage-connect/main/examples/compose.yml
+curl -fL -o .env https://raw.githubusercontent.com/xavfmp/vantage-connect/main/.env.example
+# edit .env: STATION_HOST, STATION_TZ, ELEVATION_M, RAIN_CLICK_MM
+docker compose up -d
 curl localhost:8000/api/health
+```
+
+From the sources:
+
+```bash
+cp .env.example .env        # then edit it
+docker compose up -d --build
 ```
 
 The SQLite database lives in `./data/vantage.db` (use a local disk, not NFS). Keep the host clock
@@ -69,7 +85,8 @@ Rain cannot be corrected.
 ## Web interface
 
 `docker compose up -d` also starts a web interface on port 8080 (`WEB_PORT`): live conditions, the
-last 24 hours, graphs by day, week, month or year with a wind rose, records, yearly reports and the archive with CSV export. See [docs/webgui.md](docs/webgui.md).
+last 24 hours, graphs by day, week, month or year with a wind rose, records, yearly reports and the archive with CSV export, a day/night button
+and [widgets](docs/webgui.md#widgets) to embed in other sites. See [docs/webgui.md](docs/webgui.md).
 
 ## HTTP API
 
@@ -113,6 +130,9 @@ Optional publication of a StatIC file by FTP, see [docs/infoclimat-static.md](do
 
 ## Documentation
 
+- [docs/install.md](docs/install.md) — installation from the images
+- [docs/webgui.md](docs/webgui.md) — web interface and widgets
+- [docs/uploads.md](docs/uploads.md) — uploads to weather networks
 - [docs/api.md](docs/api.md) — HTTP API reference
 - [docs/architecture.md](docs/architecture.md) — design, data model, protocol notes
 - [docs/realtime-txt.md](docs/realtime-txt.md) — the `realtime.txt` writer
@@ -132,8 +152,8 @@ Backup: `sqlite3 data/vantage.db "VACUUM INTO 'backup.db'"`.
 ## Limitations
 
 - Vantage Pro2 / Vue with WeatherLinkIP only. Serial and USB dataloggers are not supported.
-- The only upload supported is Infoclimat StatIC (no PWSWeather, Weather Underground, …) and there are
-  no HTML reports.
+- Uploads are limited to PWSWeather, Weather Underground, Windy and Infoclimat.
+- No authentication: put a reverse proxy in front before exposing it to the internet.
 - `lost_sensor_contact` is not available (it needs the receiver diagnostics); `realtime.txt` reports 0.
 
 ## License

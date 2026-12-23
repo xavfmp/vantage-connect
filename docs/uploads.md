@@ -18,3 +18,5 @@ Weather Underground. `CALIBRATION` corrections are already applied.
 The services take credentials in the request URL; vantage-connect never writes those URLs to its
 logs. Windy uses its API v2 (the previous one stops at the end of 2026). The PWSWeather and Weather
 Underground requests follow the widely used `updateweatherstation` protocol.
+
+These three uploads are covered by tests but have not yet been tried with real accounts.

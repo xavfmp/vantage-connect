@@ -1,6 +1,7 @@
 # Architecture
 
-One Python 3.12 process (FastAPI + asyncio) with three parts:
+One Python 3.12 process (FastAPI + asyncio), plus the [web interface](webgui.md) in its own
+container. The collector's parts:
 
 ```
  station ──TCP 22222── Collector ──► LiveState (latest value + SSE fan-out) ──► /api/current, /api/stream

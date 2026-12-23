@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: 0BSD
+# vantage-connect from the published images. Put this file and a `.env` next to each other, then:
+#   docker compose up -d
+services:
+  app:
+    image: ghcr.io/xavfmp/vantage-connect:${VANTAGE_VERSION:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/vantage.db
+    volumes:
+      - ./data:/data
+      # realtime.txt: uncomment and adapt the destination directory (see .env)
+      # - /srv/www/html:/realtime
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+  # Web interface; remove this service if you only want the API.
+  webgui:
+    image: ghcr.io/xavfmp/vantage-connect-webgui:${VANTAGE_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${WEB_PORT:-8080}:80"
