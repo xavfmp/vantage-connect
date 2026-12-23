@@ -53,7 +53,7 @@
   }
 
   const unit = ([field, , kind]) => (kind ? unitOf(kind, station.units)
-    : { hum_out: '%', solar_wm2: 'W/m²', wind_dir_deg: '°' }[field] ?? '');
+    : { hum_out: '%', solar_wm2: 'W/m²' }[field] ?? '');
   const converted = (row, [field, , kind]) => {
     const value = kind ? convert(row[field], kind, station.units).value : row[field];
     return value == null ? null : Math.round(value * 100) / 100;

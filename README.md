@@ -69,7 +69,7 @@ Rain cannot be corrected.
 ## Web interface
 
 `docker compose up -d` also starts a web interface on port 8080 (`WEB_PORT`): live conditions, the
-last 24 hours, and graphs by day, week, month or year with a wind rose. See [docs/webgui.md](docs/webgui.md).
+last 24 hours, graphs by day, week, month or year with a wind rose, records, yearly reports and the archive with CSV export. See [docs/webgui.md](docs/webgui.md).
 
 ## HTTP API
 
