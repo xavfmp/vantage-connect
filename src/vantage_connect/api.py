@@ -14,13 +14,21 @@ from fastapi.responses import StreamingResponse
 from .collector import Collector
 from .config import Settings
 from .db import Database
-from .derived import dew_point_c, heat_index_c, wind_chill_c
+from .derived import apparent_temp_c, dew_point_c, heat_index_c, wind_chill_c
 from .schema import ARCHIVE_COLUMNS
 from .state import LiveState
+from .stats import INTERVALS, compute_stats
 
 DAY = 86400
-BUCKETS = {"raw": None, "1h": 3600, "1d": DAY}
-MAX_RANGE_S = {"raw": 366 * DAY, "1h": 366 * DAY, "1d": 3660 * DAY}
+BUCKETS = {"raw": None, "5m": 300, "30m": 1800, "1h": 3600, "1d": DAY}
+MAX_RANGE_S = {"raw": 366 * DAY, "5m": 366 * DAY, "30m": 366 * DAY, "1h": 366 * DAY,
+               "1d": 3660 * DAY}
+# computed from stored columns when requested (from the bucket averages when aggregating)
+DERIVED = {
+    "dew_point_c": (("temp_out_c", "hum_out"), dew_point_c),
+    "apparent_temp_c": (("temp_out_c", "hum_out", "wind_speed_ms"), apparent_temp_c),
+}
+STATS_CACHE_SIZE = 32
 DATA_FIELDS = [c for c in ARCHIVE_COLUMNS if c not in ("ts", "interval_min")]
 
 
@@ -124,11 +132,43 @@ def create_app(settings: Settings, db: Database, state: LiveState,
         names = ([f for f in fields.split(",") if f and f != "ts"] if fields else DATA_FIELDS)
         offset = int(datetime.fromtimestamp(start, tz).utcoffset().total_seconds()) \
             if interval == "1d" else 0
+        stored = [n for n in names if n not in DERIVED]
+        needed = [c for n in names if n in DERIVED for c in DERIVED[n][0]]
+        query = list(dict.fromkeys(stored + needed))
         try:
-            rows = await db.query_archive(start, end, names, BUCKETS[interval], offset)
+            rows = await db.query_archive(start, end, query, BUCKETS[interval], offset)
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
+        if needed:
+            rows = [{"ts": r["ts"],
+                     **{n: DERIVED[n][1](*(r[c] for c in DERIVED[n][0])) if n in DERIVED else r[n]
+                        for n in names}} for r in rows]
         return {"fields": names, "rows": rows}
+
+    stats_cache: dict[tuple, list] = {}
+
+    @app.get("/api/stats")
+    async def stats(interval: str = "all", fields: str | None = None,
+                    from_: str | None = Query(None, alias="from"), to: str | None = None):
+        """Min, max (with their times), average and sum per day, month, year or overall."""
+        if interval not in INTERVALS:
+            raise HTTPException(400, f"interval must be one of {list(INTERVALS)}")
+        names = ([f for f in fields.split(",") if f and f != "ts"] if fields else DATA_FIELDS)
+        unknown = [n for n in names if n not in DATA_FIELDS]
+        if unknown or not names:
+            raise HTTPException(400, f"unknown field: {', '.join(unknown) or fields}")
+        start = _parse_time(from_, tz) if from_ else 0
+        latest = await db.latest_ts() or 0
+        end = _parse_time(to, tz) if to else latest
+        if start > end:
+            raise HTTPException(400, "'from' must not be after 'to'")
+        key = (interval, tuple(names), start, end, latest)
+        if key not in stats_cache:
+            periods = await compute_stats(db, tz, interval, names, start, end)
+            while len(stats_cache) >= STATS_CACHE_SIZE:
+                stats_cache.pop(next(iter(stats_cache)))
+            stats_cache[key] = periods
+        return {"interval": interval, "fields": names, "periods": stats_cache[key]}
 
     @app.get("/api/archive/latest")
     async def archive_latest():

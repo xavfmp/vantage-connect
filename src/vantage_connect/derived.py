@@ -39,3 +39,12 @@ def wind_chill_c(temp_c: float | None, wind_ms: float | None) -> float | None:
     v = wind_ms * 3.6
     p = v**0.16
     return 13.12 + 0.6215 * temp_c - 11.37 * p + 0.3965 * temp_c * p
+
+
+def apparent_temp_c(temp_c: float | None, hum: float | None,
+                    wind_ms: float | None) -> float | None:
+    """Apparent temperature (Australian Bureau of Meteorology formula)."""
+    if temp_c is None or hum is None or not 0 <= hum <= 100 or wind_ms is None or wind_ms < 0:
+        return None
+    e = (hum / 100.0) * 6.105 * math.exp(17.27 * temp_c / (237.7 + temp_c))
+    return temp_c + 0.33 * e - 0.7 * wind_ms - 4.0

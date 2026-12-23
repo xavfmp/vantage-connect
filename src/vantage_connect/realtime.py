@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from .astro import max_solar_rad, sun_times
 from .config import Settings
 from .db import Database
-from .derived import heat_index_c
+from .derived import apparent_temp_c, heat_index_c
 
 log = logging.getLogger(__name__)
 
@@ -44,13 +44,6 @@ def _humidex(t: float | None, rh: float | None) -> float | None:
     e = 6.11 * math.exp(5417.7530 * (1 / 273.15 - 1 / (dp + 273.15)))
     h = 0.5555 * (e - 10.0)
     return t + h if h > 0 else t
-
-
-def _apparent_temp(t: float | None, rh: float | None, ws_ms: float | None) -> float | None:
-    if t is None or rh is None or not 0 <= rh <= 100 or ws_ms is None or ws_ms < 0:
-        return None
-    e = (rh / 100.0) * 6.105 * math.exp(17.27 * t / (237.7 + t))
-    return t + 0.33 * e - 0.7 * ws_ms - 4.0
 
 
 def _wind_chill(t: float | None, ws_ms: float | None) -> float | None:
@@ -170,7 +163,7 @@ async def build_realtime_line(obs: dict, now: datetime, db: Database, settings: 
         fmt(None if et_today is None else et_today / 10.0, 1),                        # 45 (cm)
         fmt(radiation, 0), fmt(dir_10, 0), fmt(await db.agg("rain_mm", ts - 3600, ts, "SUM"), 1),
         "0", str(is_daylight), "0", _compass(dir_10),                                 # 49-52
-        fmt(cloudbase, 0), "m", fmt(_apparent_temp(t, rh, ws), 1),                    # 53-55
+        fmt(cloudbase, 0), "m", fmt(apparent_temp_c(t, rh, ws), 1),                    # 53-55
         fmt(sun_hours, 1), fmt(max_rad, 1), str(sunny),                               # 56-58
     ]
     assert len(fields) == 58

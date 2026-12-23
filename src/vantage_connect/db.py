@@ -120,6 +120,16 @@ class Database:
             total = res.scalar_one()
             return 0.0 if total is None else total * 3.6 / 60.0
 
+    async def iter_archive(self, start: int, end: int, fields: list[str], chunk: int = 20000):
+        """Yield lists of (ts, *fields) rows with start < ts <= end, ordered by ts."""
+        _check_fields(fields)
+        cols = ", ".join(["ts", *fields])
+        query = text(f"SELECT {cols} FROM archive WHERE ts > :a AND ts <= :b ORDER BY ts")
+        async with self.engine.connect() as conn:
+            result = await conn.stream(query, {"a": start, "b": end})
+            async for part in result.partitions(chunk):
+                yield part
+
     async def query_archive(
         self, start: int, end: int, fields: list[str], bucket_s: int | None,
         bucket_offset_s: int = 0,

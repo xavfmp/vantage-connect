@@ -37,17 +37,49 @@ new EventSource("/api/stream").addEventListener("observation", e => console.log(
 | Parameter | Default | Description |
 |---|---|---|
 | `from`, `to` | last 24 h | ISO 8601 (station time zone when no offset is given) or epoch seconds |
-| `fields` | all | Comma-separated columns: `temp_out_c, temp_in_c, hum_out, hum_in, pressure_hpa, wind_speed_ms, wind_gust_ms, wind_dir_deg, rain_mm, rain_rate_mmh, uv_index, solar_wm2, et_mm` |
-| `interval` | `raw` | `raw` (archive records), `1h`, or `1d` (days aligned on station-local midnight) |
+| `fields` | all | Comma-separated columns: `temp_out_c, temp_in_c, hum_out, hum_in, pressure_hpa, wind_speed_ms, wind_gust_ms, wind_dir_deg, rain_mm, rain_rate_mmh, uv_index, solar_wm2, et_mm`, plus the derived `dew_point_c` and `apparent_temp_c` |
+| `interval` | `raw` | `raw` (archive records), `5m`, `30m`, `1h`, or `1d` (days aligned on station-local midnight) |
 
 Aggregation: rain is summed, gusts and rain rate take the maximum, wind direction is a vector mean,
-everything else is averaged. Limits: 366 days for `raw`/`1h`, 3660 days for `1d` (`400` beyond).
+everything else is averaged. Limits: 3660 days for `1d`, 366 days for the other steps (`400` beyond). Derived fields are computed from the
+bucket averages when aggregating.
 
 ```json
 {"fields": ["temp_out_c", "rain_mm"], "rows": [{"ts": 1782900000, "temp_out_c": 17.4, "rain_mm": 0.0}]}
 ```
 
 `ts` is a UTC epoch; for raw records it marks the end of the archive interval.
+
+## `GET /api/stats`
+
+Extremes (with the time they occurred), average and sum per calendar period.
+
+| Parameter | Default | Description |
+|---|---|---|
+| `interval` | `all` | `day`, `month`, `year`, or `all` (all-time records) |
+| `fields` | all | Stored archive columns (no derived fields) |
+| `from`, `to` | whole archive | Records with `from < ts <= to` |
+
+```bash
+curl 'localhost:8000/api/stats?interval=year&fields=temp_out_c,rain_mm'
+```
+
+```json
+{"interval": "year", "fields": ["temp_out_c", "rain_mm"], "periods": [
+  {"start": 1735686000, "date": "2025-01-01", "stats": {
+    "temp_out_c": {"min": -3.2, "min_ts": 1736745000, "max": 34.1, "max_ts": 1751371200,
+                   "avg": 12.3, "sum": 1290000.0, "count": 104898},
+    "rain_mm": {"min": 0.0, "min_ts": 1735686300, "max": 7.2, "max_ts": 1749851400,
+                "avg": 0.004, "sum": 448.6, "count": 104870}}}]}
+```
+
+- Periods follow the station time zone (DST included). A record is stamped at the end of its
+  interval, so the midnight record belongs to the previous day.
+- Periods without records are omitted; a field without values has `count: 0` and `null` statistics.
+- `min_ts`/`max_ts` are the first time the value was reached. `wind_dir_deg` only has `avg` (vector
+  mean) and `count`.
+- `sum` is meaningful for `rain_mm` and `et_mm`.
+- Results are cached until the next archive record.
 
 ## `GET /api/archive/latest`
 
