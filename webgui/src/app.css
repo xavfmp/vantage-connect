@@ -3,11 +3,19 @@
   --page: #f2f4f6; --card: #fff; --line: #e1e5ea; --text: #17202a; --soft: #5c6773;
   --accent: #1967b3; --second: #c4681c; --ok: #2e7d32; --off: #b3261e;
 }
+/* The night colors appear twice: chosen by the device, or forced by the button. */
+:root { color-scheme: light dark; }
+:root[data-theme='day'] { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='day']) {
     --page: #11151a; --card: #1a2027; --line: #2b333d; --text: #e8edf2; --soft: #9aa6b2;
     --accent: #6db3f2; --second: #f0a45d; --ok: #7fce84; --off: #ff8a80;
   }
+}
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --page: #11151a; --card: #1a2027; --line: #2b333d; --text: #e8edf2; --soft: #9aa6b2;
+  --accent: #6db3f2; --second: #f0a45d; --ok: #7fce84; --off: #ff8a80;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text);
@@ -38,6 +46,8 @@ h1 { font-size: 1.15rem; margin: 8px 0; }
 .tabs strong { align-self: center; font-size: .9rem; }
 .tabs button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
 .plot { height: 240px; }
+.theme { font: inherit; font-size: .85rem; padding: 3px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: none; color: var(--soft); cursor: pointer; }
 nav { display: flex; gap: 16px; margin: 4px 0 8px; }
 nav a { color: var(--soft); text-decoration: none; }
 nav a[aria-current='page'] { color: var(--text); font-weight: 600; }

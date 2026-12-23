@@ -5,6 +5,7 @@
   import { init, use } from 'echarts/core';
   import { CanvasRenderer } from 'echarts/renderers';
   import { onMount } from 'svelte';
+  import { onThemeChange } from '../lib/theme.js';
   import { convert, unitOf } from '../lib/units.js';
 
   use([BarChart, LegendComponent, PolarComponent, TooltipComponent, CanvasRenderer]);
@@ -19,11 +20,9 @@
     chart = init(element);
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(element);
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const repaint = () => theme++;
-    scheme.addEventListener('change', repaint);
+    const stopThemeWatch = onThemeChange(() => theme++);
     return () => {
-      scheme.removeEventListener('change', repaint);
+      stopThemeWatch();
       observer.disconnect();
       chart.dispose();
     };

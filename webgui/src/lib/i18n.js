@@ -19,6 +19,7 @@ export const dictionaries = {
     total: 'total', maxGust: 'max gust', windRose: 'Wind rose', solar: 'Solar radiation',
     from: 'From', to: 'to', calmShare: 'calm',
     dailyMax: 'daily max', dailyMin: 'daily min', loading: 'Loading', failed: 'Data unavailable',
+    theme: 'Display', themeAuto: 'Auto', themeDay: 'Day', themeNight: 'Night',
   },
   fr: {
     live: 'En direct', offline: 'Hors ligne', temperature: 'Température', feelsLike: 'ressentie',
@@ -40,7 +41,7 @@ export const dictionaries = {
     total: 'total', maxGust: 'rafale max', windRose: 'Rose des vents', solar: 'Rayonnement solaire',
     from: 'Du', to: 'au', calmShare: 'calme',
     dailyMax: 'max du jour', dailyMin: 'min du jour', loading: 'Chargement',
-    failed: 'Données indisponibles',
+    failed: 'Données indisponibles', theme: 'Affichage', themeAuto: 'Auto', themeDay: 'Jour', themeNight: 'Nuit',
   },
 };
 

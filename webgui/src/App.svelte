@@ -7,9 +7,16 @@
   import Records from './Records.svelte';
   import { translator } from './lib/i18n.js';
   import { getJson } from './lib/api.js';
+  import { nextMode, readMode, saveMode } from './lib/theme.js';
 
   let station = $state(null);
   let hash = $state(location.hash);
+  let mode = $state(readMode(globalThis.localStorage));
+  const ICONS = { auto: '◐', day: '☀', night: '☾' };
+  const toggle = () => {
+    mode = nextMode(mode);
+    saveMode(mode);
+  };
   const PAGES = [
     { hash: '#/', name: 'home', view: Home },
     { hash: '#/graphs', name: 'graphs', view: Graphs },
@@ -47,6 +54,9 @@
           <a href={p.hash} aria-current={p === current ? 'page' : undefined}>{t(p.name)}</a>
         {/each}
       </nav>
+      <button class="theme" onclick={toggle} title={t('theme')}>
+        {ICONS[mode]} {t({ auto: 'themeAuto', day: 'themeDay', night: 'themeNight' }[mode])}
+      </button>
     </header>
     <current.view {station} />
   {:else}

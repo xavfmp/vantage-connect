@@ -20,7 +20,8 @@ report of any year; the archive as a sortable table; and graphs (24 h, 7 days, m
 optional comparison to the year before and a wind rose. Reports and archive records can be downloaded
 as CSV (semicolon and decimal comma in French).
 
-The page shows times in the station's time zone, follows the device's light or dark theme, and
+The page shows times in the station's time zone, follows the device's light or dark theme (a button
+forces day or night, remembered by the browser), and
 works behind a reverse proxy, including under a sub-path. For a proxy of your own, disable response
 buffering on `/api/stream`. Anyone who can reach the port sees the data, including the station's
 position returned by `/api/station`: there is no authentication.

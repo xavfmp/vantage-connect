@@ -5,6 +5,7 @@
   import { init, use } from 'echarts/core';
   import { CanvasRenderer } from 'echarts/renderers';
   import { onMount } from 'svelte';
+  import { onThemeChange } from '../lib/theme.js';
   import { label } from '../lib/time.js';
 
   use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
@@ -15,17 +16,15 @@
   const TONES = { main: '--accent', second: '--second', soft: '--soft' };
   let element;
   let chart = $state.raw(null);
-  let theme = $state(0); // bumped when the device switches between light and dark
+  let theme = $state(0); // bumped when the colors switch between day and night
 
   onMount(() => {
     chart = init(element);
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(element);
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const repaint = () => theme++;
-    scheme.addEventListener('change', repaint);
+    const stopThemeWatch = onThemeChange(() => theme++);
     return () => {
-      scheme.removeEventListener('change', repaint);
+      stopThemeWatch();
       observer.disconnect();
       chart.dispose();
     };
