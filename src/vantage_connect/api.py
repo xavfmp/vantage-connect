@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
+from .astro import sun_times
 from .collector import Collector
 from .config import Settings
 from .db import Database
@@ -91,6 +92,20 @@ def create_app(settings: Settings, db: Database, state: LiveState,
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                            allow_methods=["GET"], allow_headers=["*"])
+
+    @app.get("/api/station")
+    async def station():
+        """Station identity, display preferences and today's sunrise and sunset."""
+        lat, lon = settings.station_latitude, settings.station_longitude
+        sunrise = sunset = None
+        if lat is not None and lon is not None:
+            today = datetime.now(tz).date()
+            midnight = int(datetime(today.year, today.month, today.day, tzinfo=tz).timestamp())
+            sunrise, sunset = (None if t is None else int(t)
+                               for t in sun_times(midnight, lat, lon))
+        return {"name": settings.station_name, "language": settings.web_language,
+                "units": settings.web_units, "timezone": settings.station_tz,
+                "latitude": lat, "longitude": lon, "sunrise": sunrise, "sunset": sunset}
 
     @app.get("/api/current")
     async def current():

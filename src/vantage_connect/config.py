@@ -2,6 +2,7 @@
 """Runtime configuration, read from environment variables or a `.env` file.
 """
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,6 +30,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = []
     station_latitude: float | None = None
     station_longitude: float | None = None
+    station_name: str = ""
+    web_language: Literal["en", "fr"] = "en"
+    web_units: Literal["metric", "imperial"] = "metric"
     realtime_txt_enabled: bool = False
     realtime_txt_path: str = ""
     realtime_txt_none: str = "NULL"

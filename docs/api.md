@@ -5,6 +5,19 @@ OpenAPI documentation is served at `/docs`. CORS is enabled for the origins list
 
 Units are fixed: temperatures °C, pressure hPa, wind m/s, rain mm, radiation W/m².
 
+## `GET /api/station`
+
+Station identity and display preferences, for user interfaces.
+
+```json
+{"name": "Harbour", "language": "en", "units": "metric", "timezone": "Europe/Paris",
+ "latitude": 45.0, "longitude": 3.0, "sunrise": 1798014000, "sunset": 1798045000}
+```
+
+Set with `STATION_NAME`, `WEB_LANGUAGE` (`en`, `fr`) and `WEB_UNITS` (`metric`, `imperial`); they
+are hints for the interface, the API itself always uses the units above. `sunrise` and `sunset` are
+today's, and `null` without `STATION_LATITUDE` / `STATION_LONGITUDE`.
+
 ## `GET /api/current`
 
 Latest observation (LOOP + LOOP2 merged) with derived values.
