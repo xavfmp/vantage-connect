@@ -128,3 +128,38 @@ async def test_archive_derived_fields_on_raw_records_and_without_humidity(client
     rows = r.json()["rows"]
     assert rows[0]["dew_point_c"] is not None and rows[0]["temp_out_c"] == 30.0
     assert rows[-1]["dew_point_c"] is None  # no humidity on that record
+
+
+async def test_stats_accept_derived_fields(client):
+    body = await stats(client, interval="all", fields="dew_point_c,apparent_temp_c")
+    dew = body["periods"][0]["stats"]["dew_point_c"]
+    assert dew["count"] == 3  # only the records that have temperature and humidity
+    assert dew["max"] == pytest.approx(18.4, abs=0.2) and dew["max_ts"] == at(2025, 7, 1, 14)
+    assert body["periods"][0]["stats"]["apparent_temp_c"]["count"] == 0  # no wind recorded
+
+
+async def records(client, **params):
+    r = await client.get("/api/archive/records", params=params)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def test_records_are_paged_newest_first(client):
+    body = await records(client, offset=1, limit=2, fields="temp_out_c,dew_point_c")
+    assert body["total"] == body["filtered"] == 6
+    assert [r["ts"] for r in body["rows"]] == [at(2026, 1, 10, 6), at(2025, 7, 2, 0, 5)]
+    assert set(body["rows"][0]) == {"ts", "temp_out_c", "dew_point_c"}
+
+
+async def test_records_can_be_sorted_and_restricted(client):
+    body = await records(client, sort="temp_out_c", dir="asc", limit=1,
+                         **{"from": "2025-07-01", "to": "2025-07-02"})
+    assert body["total"] == 6 and body["filtered"] == 3
+    assert body["rows"][0]["temp_out_c"] == 18.0
+
+
+async def test_records_reject_bad_parameters(client):
+    for bad in ({"sort": "dew_point_c"}, {"sort": "ts; drop"}, {"dir": "up"},
+                {"limit": 0}, {"limit": 5000}, {"offset": -1}, {"fields": "nope"}):
+        r = await client.get("/api/archive/records", params=bad)
+        assert r.status_code in (400, 422), bad

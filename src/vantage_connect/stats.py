@@ -63,8 +63,11 @@ def _bounds(ts: int, interval: str, tz: ZoneInfo) -> tuple[datetime, int]:
 
 
 async def compute_stats(db: Database, tz: ZoneInfo, interval: str, fields: list[str],
-                        start: int, end: int) -> list[dict]:
-    """Statistics of `fields` for the records with start < ts <= end, one entry per period."""
+                        start: int, end: int, derived: dict | None = None) -> list[dict]:
+    """Statistics of `fields` for the records with start < ts <= end, one entry per period.
+
+    `derived` maps a computed field name to (stored input columns, function).
+    """
     periods: list[dict] = []
     acc: list[_Field] = []
     stop = None  # end of the current period
@@ -73,7 +76,14 @@ async def compute_stats(db: Database, tz: ZoneInfo, interval: str, fields: list[
         if acc:
             periods[-1]["stats"] = {f: a.result() for f, a in zip(fields, acc)}
 
-    async for chunk in db.iter_archive(start, end, fields):  # ordered by ts
+    derived = derived or {}
+    columns = list(dict.fromkeys(
+        c for f in fields for c in (derived[f][0] if f in derived else (f,))))
+    index = {c: i for i, c in enumerate(columns, start=1)}
+    getters = [(derived[f][1], [index[c] for c in derived[f][0]]) if f in derived
+               else (None, index[f]) for f in fields]
+
+    async for chunk in db.iter_archive(start, end, columns):  # ordered by ts
         for row in chunk:
             ts = row[0]
             if stop is None or (interval != "all" and ts > stop):
@@ -84,8 +94,9 @@ async def compute_stats(db: Database, tz: ZoneInfo, interval: str, fields: list[
                     first, stop = _bounds(ts, interval, tz)
                 periods.append({"start": int(first.timestamp()), "date": first.date().isoformat()})
                 acc = [_Field(f in _VECTOR) for f in fields]
-            for i, a in enumerate(acc, start=1):
-                if row[i] is not None:
-                    a.add(ts, row[i])
+            for a, (func, where) in zip(acc, getters):
+                value = row[where] if func is None else func(*(row[i] for i in where))
+                if value is not None:
+                    a.add(ts, value)
     close()
     return periods

@@ -57,7 +57,7 @@ Extremes (with the time they occurred), average and sum per calendar period.
 | Parameter | Default | Description |
 |---|---|---|
 | `interval` | `all` | `day`, `month`, `year`, or `all` (all-time records) |
-| `fields` | all | Stored archive columns (no derived fields) |
+| `fields` | all | Archive columns, stored or derived |
 | `from`, `to` | whole archive | Records with `from < ts <= to` |
 
 ```bash
@@ -80,6 +80,17 @@ curl 'localhost:8000/api/stats?interval=year&fields=temp_out_c,rain_mm'
   mean) and `count`.
 - `sum` is meaningful for `rain_mm` and `et_mm`.
 - Results are cached until the next archive record.
+
+## `GET /api/archive/records`
+
+One page of records for a table: `{"total", "filtered", "rows"}`.
+
+| Parameter | Default | Description |
+|---|---|---|
+| `offset`, `limit` | `0`, `10` | Page position and size (at most 1000) |
+| `sort`, `dir` | `ts`, `desc` | A stored column or `ts`; `asc` or `desc`. Missing values sort last |
+| `fields` | all | Archive columns, stored or derived |
+| `from`, `to` | whole archive | Records with `from < ts <= to` |
 
 ## `GET /api/archive/latest`
 

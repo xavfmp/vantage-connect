@@ -130,6 +130,25 @@ class Database:
             async for part in result.partitions(chunk):
                 yield part
 
+    async def page_archive(self, start: int, end: int, fields: list[str], sort: str,
+                           descending: bool, offset: int, limit: int) -> tuple[int, int, list]:
+        """(total, matching start < ts <= end, one page of rows); NULLs sort last."""
+        _check_fields([*fields, *([] if sort == "ts" else [sort])])
+        cols = ", ".join(["ts", *fields])
+        order = f"{sort} IS NULL, {sort} {'DESC' if descending else 'ASC'}"
+        if sort == "ts":
+            order = f"ts {'DESC' if descending else 'ASC'}"
+        where = "WHERE ts > :a AND ts <= :b"
+        params = {"a": start, "b": end}
+        async with self.engine.connect() as conn:
+            total = (await conn.execute(text("SELECT COUNT(*) FROM archive"))).scalar_one()
+            found = (await conn.execute(
+                text(f"SELECT COUNT(*) FROM archive {where}"), params)).scalar_one()
+            result = await conn.execute(
+                text(f"SELECT {cols} FROM archive {where} ORDER BY {order} LIMIT :n OFFSET :o"),
+                {**params, "n": limit, "o": offset})
+            return total, found, [dict(r._mapping) for r in result]
+
     async def query_archive(
         self, start: int, end: int, fields: list[str], bucket_s: int | None,
         bucket_offset_s: int = 0,

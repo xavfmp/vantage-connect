@@ -154,7 +154,7 @@ def create_app(settings: Settings, db: Database, state: LiveState,
         if interval not in INTERVALS:
             raise HTTPException(400, f"interval must be one of {list(INTERVALS)}")
         names = ([f for f in fields.split(",") if f and f != "ts"] if fields else DATA_FIELDS)
-        unknown = [n for n in names if n not in DATA_FIELDS]
+        unknown = [n for n in names if n not in DATA_FIELDS and n not in DERIVED]
         if unknown or not names:
             raise HTTPException(400, f"unknown field: {', '.join(unknown) or fields}")
         start = _parse_time(from_, tz) if from_ else 0
@@ -164,11 +164,36 @@ def create_app(settings: Settings, db: Database, state: LiveState,
             raise HTTPException(400, "'from' must not be after 'to'")
         key = (interval, tuple(names), start, end, latest)
         if key not in stats_cache:
-            periods = await compute_stats(db, tz, interval, names, start, end)
+            periods = await compute_stats(db, tz, interval, names, start, end, DERIVED)
             while len(stats_cache) >= STATS_CACHE_SIZE:
                 stats_cache.pop(next(iter(stats_cache)))
             stats_cache[key] = periods
         return {"interval": interval, "fields": names, "periods": stats_cache[key]}
+
+    @app.get("/api/archive/records")
+    async def archive_records(offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=1000),
+                              sort: str = "ts", dir: str = "desc", fields: str | None = None,
+                              from_: str | None = Query(None, alias="from"),
+                              to: str | None = None):
+        """One page of archive records, for tables."""
+        names = ([f for f in fields.split(",") if f and f != "ts"] if fields else DATA_FIELDS)
+        unknown = [n for n in names if n not in DATA_FIELDS and n not in DERIVED]
+        if unknown or not names:
+            raise HTTPException(400, f"unknown field: {', '.join(unknown) or fields}")
+        if sort != "ts" and sort not in DATA_FIELDS:
+            raise HTTPException(400, f"cannot sort on {sort!r}")
+        if dir not in ("asc", "desc"):
+            raise HTTPException(400, "dir must be 'asc' or 'desc'")
+        start = _parse_time(from_, tz) if from_ else 0
+        end = _parse_time(to, tz) if to else await db.latest_ts() or 0
+        query = list(dict.fromkeys(
+            c for n in names for c in (DERIVED[n][0] if n in DERIVED else (n,))))
+        total, found, rows = await db.page_archive(start, end, query, sort, dir == "desc",
+                                                   offset, limit)
+        rows = [{"ts": r["ts"],
+                 **{n: DERIVED[n][1](*(r[c] for c in DERIVED[n][0])) if n in DERIVED else r[n]
+                    for n in names}} for r in rows]
+        return {"total": total, "filtered": found, "rows": rows}
 
     @app.get("/api/archive/latest")
     async def archive_latest():
