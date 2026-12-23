@@ -15,6 +15,9 @@ docker compose up -d     # collector + web interface, then open http://HOST:8080
 | `WEB_PORT` | `8080` | published port |
 | `STATION_LATITUDE`, `STATION_LONGITUDE` | unset | needed for sunrise and sunset |
 
+Two pages: the live conditions, and graphs (24 h, 7 days, month, year or chosen dates) with an
+optional comparison to the year before and a wind rose.
+
 The page shows times in the station's time zone, follows the device's light or dark theme, and
 works behind a reverse proxy, including under a sub-path. For a proxy of your own, disable response
 buffering on `/api/stream`. Anyone who can reach the port sees the data, including the station's
