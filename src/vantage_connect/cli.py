@@ -13,6 +13,7 @@ from .config import _cached
 from .davis.client import DavisClient
 from .db import Database
 from .importer import import_weewx, iter_weewx_mysql
+from .infoclimat import InfoclimatPublisher
 from .realtime import RealtimeWriter
 from .state import LiveState
 
@@ -26,7 +27,8 @@ def build_app():
         s, db, state,
         lambda: DavisClient(s.station_host, s.station_port, s.station_tz, s.rain_click_mm),
         on_observation=writer)
-    return create_app(s, db, state, collector)
+    background = [InfoclimatPublisher(s, db).run] if s.static_enabled else []
+    return create_app(s, db, state, collector, background=background)
 
 
 def main(argv: list[str] | None = None) -> int:

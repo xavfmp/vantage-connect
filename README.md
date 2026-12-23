@@ -88,11 +88,16 @@ from WeeWX: [docs/migrating-from-weewx.md](docs/migrating-from-weewx.md).
 Optional Cumulus-format file (58 fields) rewritten after every live reading, byte-compatible with
 what the WeeWX `user.crt` extension produces. See [docs/realtime-txt.md](docs/realtime-txt.md).
 
+## Infoclimat (StatIC)
+
+Optional publication of a StatIC file by FTP, see [docs/infoclimat-static.md](docs/infoclimat-static.md).
+
 ## Documentation
 
 - [docs/api.md](docs/api.md) — HTTP API reference
 - [docs/architecture.md](docs/architecture.md) — design, data model, protocol notes
 - [docs/realtime-txt.md](docs/realtime-txt.md) — the `realtime.txt` writer
+- [docs/infoclimat-static.md](docs/infoclimat-static.md) — publication to Infoclimat
 - [docs/migrating-from-weewx.md](docs/migrating-from-weewx.md) — import and cut-over
 
 ## Development
@@ -108,7 +113,8 @@ Backup: `sqlite3 data/vantage.db "VACUUM INTO 'backup.db'"`.
 ## Limitations
 
 - Vantage Pro2 / Vue with WeatherLinkIP only. Serial and USB dataloggers are not supported.
-- No uploads to weather networks (PWSWeather, Weather Underground, …), no HTML reports.
+- The only upload supported is Infoclimat StatIC (no PWSWeather, Weather Underground, …) and there are
+  no HTML reports.
 - `lost_sensor_contact` is not available (it needs the receiver diagnostics); `realtime.txt` reports 0.
 
 ## License

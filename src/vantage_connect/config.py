@@ -3,7 +3,7 @@
 """
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +29,20 @@ class Settings(BaseSettings):
     realtime_txt_path: str = ""
     realtime_txt_none: str = "NULL"
     realtime_txt_version: str = "5.2.0"
+    static_enabled: bool = False
+    static_station_id: str = ""
+    static_path: str = ""
+    static_interval_s: int = 300
+    static_ftp_server: str = "ftp.infoclimat.fr"
+    static_ftp_user: str = ""
+    static_ftp_password: SecretStr = SecretStr("")
+
+    @model_validator(mode="after")
+    def _static_needs_id_and_path(self) -> "Settings":
+        if self.static_enabled and not (self.static_station_id and self.static_path):
+            raise ValueError("STATIC_STATION_ID and STATIC_PATH are required "
+                             "when STATIC_ENABLED=true")
+        return self
 
     @model_validator(mode="after")
     def _realtime_needs_position_and_path(self) -> "Settings":

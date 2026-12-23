@@ -60,7 +60,7 @@ def _parse_time(value: str, tz: ZoneInfo) -> int:
 
 
 def create_app(settings: Settings, db: Database, state: LiveState,
-               collector: Collector | None = None) -> FastAPI:
+               collector: Collector | None = None, background: list | None = None) -> FastAPI:
     """Build the FastAPI application; when `collector` is given, start it with the app."""
     tz = ZoneInfo(settings.station_tz)
 
@@ -70,12 +70,13 @@ def create_app(settings: Settings, db: Database, state: LiveState,
             yield
             return
         await db.open(settings.db_path)
-        task = asyncio.create_task(collector.run())
+        tasks = [asyncio.create_task(job()) for job in (collector.run, *(background or []))]
         try:
             yield
         finally:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
             await db.close()
 
     app = FastAPI(title="vantage-connect", lifespan=lifespan)
