@@ -20,6 +20,8 @@ export const dictionaries = {
     from: 'From', to: 'to', calmShare: 'calm',
     dailyMax: 'daily max', dailyMin: 'daily min', loading: 'Loading', failed: 'Data unavailable',
     theme: 'Display', themeAuto: 'Auto', themeDay: 'Day', themeNight: 'Night',
+    widgets: 'Widgets', fullWidget: 'All measurements', copy: 'Copy', copied: 'Copied',
+    widgetHelp: 'Paste the line into a page of your site.',
   },
   fr: {
     live: 'En direct', offline: 'Hors ligne', temperature: 'Température', feelsLike: 'ressentie',
@@ -42,6 +44,8 @@ export const dictionaries = {
     from: 'Du', to: 'au', calmShare: 'calme',
     dailyMax: 'max du jour', dailyMin: 'min du jour', loading: 'Chargement',
     failed: 'Données indisponibles', theme: 'Affichage', themeAuto: 'Auto', themeDay: 'Jour', themeNight: 'Nuit',
+    widgets: 'Widgets', fullWidget: 'Toutes les mesures', copy: 'Copier', copied: 'Copié',
+    widgetHelp: 'Collez la ligne dans une page de votre site.',
   },
 };
 

@@ -48,6 +48,11 @@ h1 { font-size: 1.15rem; margin: 8px 0; }
 .plot { height: 240px; }
 .theme { font: inherit; font-size: .85rem; padding: 3px 12px; border-radius: 8px;
   border: 1px solid var(--line); background: none; color: var(--soft); cursor: pointer; }
+body.widget main { padding: 4px; }
+body.widget .chart { margin-top: 0; }
+iframe { border: 0; max-width: 100%; margin-top: 8px; }
+.code { font-size: .75rem; color: var(--soft); white-space: pre-wrap; word-break: break-all;
+  user-select: all; margin: 8px 0 0; }
 nav { display: flex; gap: 16px; margin: 4px 0 8px; }
 nav a { color: var(--soft); text-decoration: none; }
 nav a[aria-current='page'] { color: var(--text); font-weight: 600; }

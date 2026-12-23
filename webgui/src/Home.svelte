@@ -9,7 +9,8 @@
   import { pressureTrend } from './lib/trend.js';
   import { convert, format, number, unitOf } from './lib/units.js';
 
-  let { station } = $props();
+  // view: the whole page, or one of the widgets ('compact', 'full' for the tiles, 'chart')
+  let { station, view = 'page', field = 'temp' } = $props();
 
   const SERIES = [
     { key: 'temp_out_c', label: 'tempShort', kind: 'temp' },
@@ -23,7 +24,7 @@
   let rows = $state([]);
   let today = $state(null);
   let month = $state(null);
-  let selected = $state.raw(SERIES[0]); // raw: compared by identity
+  let selected = $state.raw(SERIES.find((s) => s.kind === field) ?? SERIES[0]); // raw: compared by identity
 
   const t = $derived(translator(station.language));
   const v = $derived(live?.values ?? {});
@@ -56,88 +57,118 @@
   }
 
   onMount(() => {
-    const update = () => refresh().catch(() => {});
+    // each widget only asks for what it shows
+    const update = () => view !== 'compact' && refresh().catch(() => {});
     update();
-    getJson('current').then((obs) => (live ??= obs)).catch(() => {});
-    const stop = subscribe((obs) => (live = obs));
+    let stop = () => {};
+    if (view !== 'chart') {
+      getJson('current').then((obs) => (live ??= obs)).catch(() => {});
+      stop = subscribe((obs) => (live = obs));
+    }
     const clock = setInterval(() => (now = Date.now() / 1000), 5000);
     const archive = setInterval(update, 60_000);
     return () => { stop(); clearInterval(clock); clearInterval(archive); };
   });
 </script>
 
-<div class="between">
-  <span></span>
-  <span class="status" class:off={!online}>● {online ? t('live') : t('offline')}</span>
-</div>
-
-<div class="tiles">
-  <section class="card wide">
-    <div class="label">{t('temperature')}</div>
-    <div class="value big">{show(v.temp_out_c, 'temp')}<small> {unit('temp')}</small></div>
-    <div class="detail">
-      {t('feelsLike')} {show(feelsLike, 'temp')}° · {t('min')} {show(today?.min, 'temp')}° ·
-      {t('max')} {show(today?.max, 'temp')}°
-    </div>
-  </section>
-
-  <section class="card wide row">
+{#if view === 'compact'}
+  <section class="card row">
     <Compass direction={v.wind_dir_deg} {points} />
     <div>
-      <div class="label">{t('wind')}</div>
-      <div class="value">{show(v.wind_speed_ms, 'wind')}<small> {unit('wind')}</small></div>
+      <div class="label">{station.name || 'vantage-connect'}</div>
+      <div class="value">{show(v.temp_out_c, 'temp')}<small> {unit('temp')}</small></div>
       <div class="detail">
-        {v.wind_speed_ms === 0 ? t('calm') : (direction ?? '—')} ·
-        {t('gust')} {show(v.wind_gust_ms, 'wind')}
+        {t('wind')} {show(v.wind_speed_ms, 'wind')} {unit('wind')}
+        {v.wind_speed_ms === 0 ? '' : (direction ?? '')} ·
+        {t('rainShort')} {show(v.rain_day_mm, 'rain')} {unit('rain')}
+      </div>
+      <div class="status" class:off={!online}>
+        ● {live ? localTime(live.ts, station.timezone, station.language) : t('offline')}
       </div>
     </div>
   </section>
+{/if}
 
-  <section class="card">
-    <div class="label">{t('rain')}</div>
-    <div class="value">{show(v.rain_day_mm, 'rain')}<small> {unit('rain')}</small></div>
-    <div class="detail">
-      {t('rate')} {show(v.rain_rate_mmh, 'rain')} {unit('rain')}/h · {t('month')}
-      {show(month?.sum, 'rain')}
-    </div>
-  </section>
+{#if view === 'page' || view === 'full'}
+  <div class="between">
+    <span></span>
+    <span class="status" class:off={!online}>● {online ? t('live') : t('offline')}</span>
+  </div>
 
-  <section class="card">
-    <div class="label">{t('pressure')}</div>
-    <div class="value">{show(v.pressure_hpa, 'pressure')}<small> {unit('pressure')}</small></div>
-    <div class="detail">{trend ? t(trend) : '—'}</div>
-  </section>
-
-  <section class="card">
-    <div class="label">{t('humidity')}</div>
-    <div class="value">{number(v.hum_out, 0, station.language)}<small> %</small></div>
-    <div class="detail">{t('dewPoint')} {show(v.dew_point_c, 'temp')}°</div>
-  </section>
-
-  {#if hasSun}
-    <section class="card">
-      <div class="label">{t('sun')}</div>
-      <div class="value">{number(v.solar_wm2, 0, station.language)}<small> W/m²</small></div>
+  <div class="tiles">
+    <section class="card wide">
+      <div class="label">{t('temperature')}</div>
+      <div class="value big">{show(v.temp_out_c, 'temp')}<small> {unit('temp')}</small></div>
       <div class="detail">
-        {#if v.uv_index != null}{t('uv')} {number(v.uv_index, 1, station.language)} · {/if}
-        {t('sunrise')} {localTime(station.sunrise, station.timezone, station.language)} ·
-        {t('sunset')} {localTime(station.sunset, station.timezone, station.language)}
+        {t('feelsLike')} {show(feelsLike, 'temp')}° · {t('min')} {show(today?.min, 'temp')}° ·
+        {t('max')} {show(today?.max, 'temp')}°
       </div>
     </section>
-  {/if}
-</div>
 
-<section class="card chart">
-  <div class="label">{t('last24')}</div>
-  <div class="tabs">
-    {#each SERIES as s}
-      <button aria-pressed={selected === s} onclick={() => (selected = s)}>{t(s.label)}</button>
-    {/each}
+    <section class="card wide row">
+      <Compass direction={v.wind_dir_deg} {points} />
+      <div>
+        <div class="label">{t('wind')}</div>
+        <div class="value">{show(v.wind_speed_ms, 'wind')}<small> {unit('wind')}</small></div>
+        <div class="detail">
+          {v.wind_speed_ms === 0 ? t('calm') : (direction ?? '—')} ·
+          {t('gust')} {show(v.wind_gust_ms, 'wind')}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">{t('rain')}</div>
+      <div class="value">{show(v.rain_day_mm, 'rain')}<small> {unit('rain')}</small></div>
+      <div class="detail">
+        {t('rate')} {show(v.rain_rate_mmh, 'rain')} {unit('rain')}/h · {t('month')}
+        {show(month?.sum, 'rain')}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">{t('pressure')}</div>
+      <div class="value">{show(v.pressure_hpa, 'pressure')}<small> {unit('pressure')}</small></div>
+      <div class="detail">{trend ? t(trend) : '—'}</div>
+    </section>
+
+    <section class="card">
+      <div class="label">{t('humidity')}</div>
+      <div class="value">{number(v.hum_out, 0, station.language)}<small> %</small></div>
+      <div class="detail">{t('dewPoint')} {show(v.dew_point_c, 'temp')}°</div>
+    </section>
+
+    {#if hasSun}
+      <section class="card">
+        <div class="label">{t('sun')}</div>
+        <div class="value">{number(v.solar_wm2, 0, station.language)}<small> W/m²</small></div>
+        <div class="detail">
+          {#if v.uv_index != null}{t('uv')} {number(v.uv_index, 1, station.language)} · {/if}
+          {t('sunrise')} {localTime(station.sunrise, station.timezone, station.language)} ·
+          {t('sunset')} {localTime(station.sunset, station.timezone, station.language)}
+        </div>
+      </section>
+    {/if}
   </div>
-  {#if rows.length}
-    <Chart series={[{ name: t(selected.label), points: series, bars: selected.bars }]}
-      unit={unit(selected.kind)} timeZone={station.timezone} language={station.language} />
-  {:else}
-    <p class="detail">{t('noData')}</p>
-  {/if}
-</section>
+{/if}
+
+{#if view === 'page' || view === 'chart'}
+  <section class="card chart">
+    <div class="label">
+      {t('last24')}{view === 'chart' ? ` · ${t(selected.label)} (${unit(selected.kind)})` : ''}
+    </div>
+    {#if view === 'page'}
+      <div class="tabs">
+        {#each SERIES as s}
+          <button aria-pressed={selected === s} onclick={() => (selected = s)}>{t(s.label)}</button>
+        {/each}
+      </div>
+    {/if}
+    {#if rows.length}
+      <Chart series={[{ name: t(selected.label), points: series, bars: selected.bars }]}
+        unit={unit(selected.kind)} timeZone={station.timezone} language={station.language} />
+    {:else}
+      <p class="detail">{t('noData')}</p>
+    {/if}
+  </section>
+{/if}

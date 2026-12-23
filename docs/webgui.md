@@ -26,6 +26,26 @@ works behind a reverse proxy, including under a sub-path. For a proxy of your ow
 buffering on `/api/stream`. Anyone who can reach the port sees the data, including the station's
 position returned by `/api/station`: there is no authentication.
 
+## Widgets
+
+The **Widgets** page shows each widget with the line to paste into another site:
+
+```html
+<iframe src="https://example.org/vantage/#/widget/compact" width="320" height="130"
+        style="border:0" loading="lazy" title="Weather"></iframe>
+```
+
+| Widget | Content |
+|--------|---------|
+| `compact` | temperature, wind, rain today, time of the observation |
+| `full` | all the current measurements |
+| `chart` | the last 24 hours of one measurement |
+
+Settings go in the address: `theme=auto|day|night`, `lang=en|fr`, `units=metric|imperial` and,
+for `chart`, `field=temp|wind|rain|pressure`. Unknown values fall back to the station's settings.
+The embedding site must be able to reach the interface, over HTTPS if the site uses HTTPS, and
+no proxy in between may forbid framing (`X-Frame-Options`, `frame-ancestors`).
+
 ## Development
 
 ```bash

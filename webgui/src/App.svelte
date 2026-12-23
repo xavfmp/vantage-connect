@@ -5,9 +5,11 @@
   import Graphs from './Graphs.svelte';
   import Home from './Home.svelte';
   import Records from './Records.svelte';
+  import Widgets from './Widgets.svelte';
   import { translator } from './lib/i18n.js';
   import { getJson } from './lib/api.js';
-  import { nextMode, readMode, saveMode } from './lib/theme.js';
+  import { applyMode, nextMode, readMode, saveMode } from './lib/theme.js';
+  import { parseWidget } from './lib/widget.js';
 
   let station = $state(null);
   let hash = $state(location.hash);
@@ -22,9 +24,21 @@
     { hash: '#/graphs', name: 'graphs', view: Graphs },
     { hash: '#/records', name: 'recordsTab', view: Records },
     { hash: '#/archives', name: 'archives', view: Archives },
+    { hash: '#/widgets', name: 'widgets', view: Widgets },
   ];
   const current = $derived(PAGES.find((p) => p.hash === hash) ?? PAGES[0]);
+  const widget = $derived(parseWidget(hash));
+  // an embedded widget takes its settings from the address, not from the visitor's choice
+  const shown = $derived(station && widget
+    ? { ...station, language: widget.lang ?? station.language,
+      units: widget.units ?? station.units }
+    : station);
   const t = $derived(translator(station?.language));
+
+  $effect(() => {
+    applyMode(widget ? widget.theme : mode);
+    document.body.classList.toggle('widget', widget != null);
+  });
 
   onMount(() => {
     let timer;
@@ -46,7 +60,11 @@
 <svelte:window onhashchange={() => (hash = location.hash)} />
 
 <main>
-  {#if station}
+  {#if shown && widget}
+    {#key hash}
+      <Home station={shown} view={widget.name} field={widget.field} />
+    {/key}
+  {:else if station}
     <header>
       <h1>{station.name || 'vantage-connect'}</h1>
       <nav>
