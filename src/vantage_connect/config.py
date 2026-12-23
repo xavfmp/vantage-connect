@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: 0BSD
+"""Runtime configuration, read from environment variables or a `.env` file.
+"""
+from functools import lru_cache
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Settings; each field is read from the environment variable of the same name (upper case)."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    station_host: str
+    station_port: int = 22222
+    station_tz: str
+    elevation_m: float
+    db_path: str = "/data/vantage.db"
+    rain_click_mm: float = 0.2
+    loop_interval_s: float = 2.0
+    clock_sync: bool = True
+    clock_check_interval: int = 14400
+    clock_max_drift: int = 5
+    cors_origins: list[str] = []
+    station_latitude: float | None = None
+    station_longitude: float | None = None
+    realtime_txt_enabled: bool = False
+    realtime_txt_path: str = ""
+    realtime_txt_none: str = "NULL"
+    realtime_txt_version: str = "5.2.0"
+
+    @model_validator(mode="after")
+    def _realtime_needs_position_and_path(self) -> "Settings":
+        if self.realtime_txt_enabled:
+            if not self.realtime_txt_path:
+                raise ValueError("REALTIME_TXT_PATH is required when REALTIME_TXT_ENABLED=true")
+            if self.station_latitude is None or self.station_longitude is None:
+                raise ValueError("STATION_LATITUDE and STATION_LONGITUDE are required "
+                                 "when REALTIME_TXT_ENABLED=true")
+        return self
+
+
+@lru_cache
+def _cached() -> Settings:
+    return Settings()
+
+
+def get_settings() -> Settings:
+    """Fresh settings from the environment (tests); use `_cached` in the app."""
+    return Settings()
