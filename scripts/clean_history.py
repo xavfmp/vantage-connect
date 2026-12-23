@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: 0BSD
 """Optional clean-up of an imported archive (SQLite). Dry run unless --apply is given.
 
-Two independent fixes, both replacing values by NULL (never deleting rows):
+Independent fixes, all replacing values by NULL (never deleting rows):
 
   --rain-valid-from DATE   rain_mm and rain_rate_mmh before DATE (ISO 8601, UTC unless an offset is
                            given): use it when the rain gauge was out of order, so that the API
                            reports "no data" instead of a false "no rain".
   --max-rain-rate MMH      rain_rate_mmh above MMH: electrical glitches of the tipping bucket.
+  --hum-invalid FROM TO    hum_out from FROM to TO (inclusive): outdoor humidity sensor failure.
 
 Example:
   python scripts/clean_history.py /data/vantage.db --rain-valid-from 2024-01-01T00:00 \
@@ -23,7 +24,7 @@ def parse_utc(value: str) -> int:
 
 
 def clean(con: sqlite3.Connection, rain_valid_from: int | None, max_rain_rate: float | None,
-          apply: bool) -> dict[str, int]:
+          apply: bool, hum_invalid: tuple[int, int] | None = None) -> dict[str, int]:
     """Return how many rows each fix touches (and perform the fixes when `apply`)."""
     todo = []
     if rain_valid_from is not None:
@@ -33,6 +34,10 @@ def clean(con: sqlite3.Connection, rain_valid_from: int | None, max_rain_rate: f
     if max_rain_rate is not None:
         todo.append(("rain_rate_above_max", "WHERE rain_rate_mmh > :m",
                      "SET rain_rate_mmh = NULL", {"m": max_rain_rate}))
+    if hum_invalid is not None:
+        todo.append(("humidity_in_fault_period",
+                     "WHERE ts BETWEEN :a AND :b AND hum_out IS NOT NULL",
+                     "SET hum_out = NULL", {"a": hum_invalid[0], "b": hum_invalid[1]}))
     report = {}
     with con:
         for name, where, setter, params in todo:
@@ -47,12 +52,14 @@ def main() -> int:
     ap.add_argument("db_path")
     ap.add_argument("--rain-valid-from", type=parse_utc, metavar="DATE")
     ap.add_argument("--max-rain-rate", type=float, metavar="MMH")
+    ap.add_argument("--hum-invalid", type=parse_utc, nargs=2, metavar=("FROM", "TO"))
     ap.add_argument("--apply", action="store_true", help="write the changes (default: dry run)")
     a = ap.parse_args()
-    if a.rain_valid_from is None and a.max_rain_rate is None:
-        ap.error("give at least one of --rain-valid-from / --max-rain-rate")
+    if a.rain_valid_from is None and a.max_rain_rate is None and a.hum_invalid is None:
+        ap.error("give at least one of --rain-valid-from / --max-rain-rate / --hum-invalid")
     con = sqlite3.connect(a.db_path)
-    report = clean(con, a.rain_valid_from, a.max_rain_rate, a.apply)
+    report = clean(con, a.rain_valid_from, a.max_rain_rate, a.apply,
+                   tuple(a.hum_invalid) if a.hum_invalid else None)
     for name, n in report.items():
         print(f"{name}: {n} rows {'set to NULL' if a.apply else 'would be set to NULL (dry run)'}")
     return 0

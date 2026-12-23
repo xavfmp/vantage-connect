@@ -37,3 +37,14 @@ def test_apply_nulls_rain_only_and_keeps_every_row():
 def test_parse_utc_assumes_utc_without_offset():
     assert ch.parse_utc("2024-01-01T00:00") == 1704067200
     assert ch.parse_utc("2024-01-01T02:00+02:00") == 1704067200
+
+
+def test_humidity_fault_period_is_nulled_and_nothing_else():
+    con = make_db()
+    con.execute("ALTER TABLE archive ADD COLUMN hum_out INTEGER")
+    con.execute("UPDATE archive SET hum_out = 1")
+    rep = ch.clean(con, None, None, apply=True, hum_invalid=(200, 400))
+    assert rep == {"humidity_in_fault_period": 3}
+    rows = con.execute("SELECT ts, hum_out, temp_out_c FROM archive ORDER BY ts").fetchall()
+    assert [r[1] for r in rows] == [1, None, None, None, 1]
+    assert [r[2] for r in rows] == [10.0, 11.0, 12.0, 13.0, 14.0]
