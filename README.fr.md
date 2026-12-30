@@ -1,4 +1,4 @@
-<!-- translated-from: README.md 5a8aa0815c7ea82946de5f85636ff679045b854b -->
+<!-- translated-from: README.md 10b546da721d8b192abaddb25ea77b0e2ff37293 -->
 # vantage-connect
 
 [English](README.md) · **Français**
@@ -91,6 +91,8 @@ que l'affichage de la console. La pluie ne peut pas être corrigée.
 Disponible sur le port 8080 (`WEB_PORT`) : conditions en direct, 24 dernières heures, graphiques par
 jour, semaine, mois ou année avec rose des vents, records, bilans annuels, archives avec export CSV,
 bouton jour/nuit et [widgets](docs/fr/webgui.md#widgets). Voir [docs/fr/webgui.md](docs/fr/webgui.md).
+
+![Interface web : conditions en direct et dernières 24 heures](docs/screenshots/live.fr.webp)
 
 ## API HTTP
 
