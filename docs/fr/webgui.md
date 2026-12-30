@@ -1,3 +1,4 @@
+<!-- translated-from: docs/webgui.md 37ed7c6ed893051aa8cef826ec82aa19a90758dd -->
 # Interface web
 
 Un conteneur séparé (`webgui/`, nginx) sert une application Svelte. Elle n'utilise que

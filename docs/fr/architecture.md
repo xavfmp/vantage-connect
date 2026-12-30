@@ -1,3 +1,4 @@
+<!-- translated-from: docs/architecture.md e86160668ec7398446d0312a01144053242caf6e -->
 # Architecture
 
 Un processus Python 3.12 (FastAPI et asyncio), plus l'[interface web](webgui.md) dans son propre
