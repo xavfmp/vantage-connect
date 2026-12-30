@@ -1,4 +1,4 @@
-<!-- translated-from: docs/webgui.md 37ed7c6ed893051aa8cef826ec82aa19a90758dd -->
+<!-- translated-from: docs/webgui.md 689cee045bbf5856f35e4cf8543e006df0bf65df -->
 # Interface web
 
 Un conteneur séparé (`webgui/`, nginx) sert une application Svelte. Elle n'utilise que
@@ -22,6 +22,12 @@ début) avec le bilan mois par mois d'une année ; les archives en tableau triab
 vents. Les bilans et les archives se téléchargent en CSV (point-virgule et virgule décimale en
 français).
 
+![Conditions en direct : température, vent, pluie, pression, humidité, soleil et dernières 24 heures](../screenshots/live.fr.webp)
+
+![Graphiques sur 24 heures : température, pluie, vent et rose des vents](../screenshots/graphs.fr.webp)
+
+![Records depuis le début et bilan mois par mois de l'année](../screenshots/records.fr.webp)
+
 Les heures sont celles du fuseau de la station. La page suit le thème clair ou sombre de l'appareil
 (un bouton force le jour ou la nuit, mémorisé par le navigateur) et fonctionne derrière un proxy
 inverse, y compris dans un sous-chemin. Avec votre propre proxy, désactivez la mise en tampon sur
@@ -36,6 +42,8 @@ La page **Widgets** montre chaque widget avec la ligne à coller dans un autre s
 <iframe src="https://example.org/vantage/#/widget/compact" width="320" height="130"
         style="border:0" loading="lazy" title="Weather"></iframe>
 ```
+
+![Page Widgets : chaque widget avec la ligne à coller dans un site](../screenshots/widgets.fr.webp)
 
 | Widget | Contenu |
 |--------|---------|

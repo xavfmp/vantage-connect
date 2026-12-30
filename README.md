@@ -88,6 +88,8 @@ Rain cannot be corrected.
 last 24 hours, graphs by day, week, month or year with a wind rose, records, yearly reports and the archive with CSV export, a day/night button
 and [widgets](docs/webgui.md#widgets) to embed in other sites. See [docs/webgui.md](docs/webgui.md).
 
+![Web interface: live conditions and the last 24 hours](docs/screenshots/live.en.webp)
+
 ## HTTP API
 
 Interactive documentation is served at `/docs` (OpenAPI). Summary — details in [docs/api.md](docs/api.md):
