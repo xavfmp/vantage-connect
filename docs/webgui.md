@@ -20,6 +20,12 @@ report of any year; the archive as a sortable table; and graphs (24 h, 7 days, m
 optional comparison to the year before and a wind rose. Reports and archive records can be downloaded
 as CSV (semicolon and decimal comma in French).
 
+![Live conditions: temperature, wind, rain, pressure, humidity, sun and the last 24 hours](screenshots/live.en.webp)
+
+![Graphs over 24 hours: temperature, rain, wind and wind rose](screenshots/graphs.en.webp)
+
+![All-time records and month-by-month report of the year](screenshots/records.en.webp)
+
 The page shows times in the station's time zone, follows the device's light or dark theme (a button
 forces day or night, remembered by the browser), and
 works behind a reverse proxy, including under a sub-path. For a proxy of your own, disable response
@@ -34,6 +40,8 @@ The **Widgets** page shows each widget with the line to paste into another site:
 <iframe src="https://example.org/vantage/#/widget/compact" width="320" height="130"
         style="border:0" loading="lazy" title="Weather"></iframe>
 ```
+
+![Widgets page: each widget with the line to paste into a site](screenshots/widgets.en.webp)
 
 | Widget | Content |
 |--------|---------|
