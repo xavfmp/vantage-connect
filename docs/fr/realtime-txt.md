@@ -1,3 +1,4 @@
+<!-- translated-from: docs/realtime-txt.md cc0714f61fdd1532129926fdbf876a26bf536716 -->
 # realtime.txt
 
 Avec `REALTIME_TXT_ENABLED=true`, vantage-connect réécrit un `realtime.txt` au format Cumulus après

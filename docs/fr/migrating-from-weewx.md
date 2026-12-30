@@ -1,3 +1,4 @@
+<!-- translated-from: docs/migrating-from-weewx.md cfa54fc1b404633c25eb3f2ecfd68b2ba309511f -->
 # Migrer depuis WeeWX
 
 vantage-connect a son propre schéma et ne lit pas la base WeeWX en fonctionnement. La migration est

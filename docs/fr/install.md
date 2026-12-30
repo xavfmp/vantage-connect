@@ -1,3 +1,4 @@
+<!-- translated-from: docs/install.md 3b86a52864bf5514e6cf1fd29fb21795a547589e -->
 # Installation à partir des images publiées
 
 Il faut Docker avec l'extension Compose, sur un PC (amd64) ou un Raspberry Pi 64 bits (arm64), et un

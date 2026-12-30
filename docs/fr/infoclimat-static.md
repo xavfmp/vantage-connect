@@ -1,3 +1,4 @@
+<!-- translated-from: docs/infoclimat-static.md a92e07271e6ab7261d29d2c814ddc8aafeb8218a -->
 # Publication « StatIC » vers Infoclimat
 
 vantage-connect peut alimenter le [réseau StatIC](https://www.infoclimat.fr/stations/static.php) de
