@@ -1,3 +1,4 @@
+<!-- translated-from: docs/api.md aa51ec923014c0d844986723be3fa3d5cf3f8bf0 -->
 # API HTTP
 
 Adresse de base : `http://HOTE:8000`. Toutes les routes sont en `GET` et renvoient du JSON, sauf
@@ -57,7 +58,8 @@ new EventSource("/api/stream").addEventListener("observation", e => console.log(
 
 Agrégation : la pluie est additionnée, les rafales et l'intensité prennent le maximum, la direction
 du vent est une moyenne vectorielle, le reste est moyenné. Limites : 3660 jours en `1d`, 366 jours
-pour les autres pas (`400` au-delà).
+pour les autres pas (`400` au-delà). Avec une agrégation, les champs calculés le sont à partir des
+moyennes de chaque période.
 
 ```json
 {"fields": ["temp_out_c", "rain_mm"], "rows": [{"ts": 1782900000, "temp_out_c": 17.4, "rain_mm": 0.0}]}

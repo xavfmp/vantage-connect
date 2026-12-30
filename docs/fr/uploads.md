@@ -1,3 +1,4 @@
+<!-- translated-from: docs/uploads.md 3f77219e856955ae1c44b52088c7cdcc126f4c25 -->
 # Envois vers les réseaux météo
 
 Environ une minute après chaque multiple de 5 minutes, le dernier relevé est envoyé à chaque service

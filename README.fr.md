@@ -1,3 +1,4 @@
+<!-- translated-from: README.md 5a8aa0815c7ea82946de5f85636ff679045b854b -->
 # vantage-connect
 
 [English](README.md) · **Français**
