@@ -27,6 +27,8 @@ conteneur. Les parties du collecteur :
   267 octets (1 numéro, 5 relevés de 52 octets, 4 inutilisés, 2 CRC), acquittées par `0x06`,
   `NAK 0x21` pour recommencer, `ESC` pour arrêter. Une mesure en direct est lue entre les blocs.
 - La console renvoie 2 h avant la date demandée ; seuls les `ts > dernier enregistré` sont gardés.
+- Si cette demande n'apporte rien de nouveau (une console qui ne trouve pas la date envoie toute sa
+  mémoire), le collecteur redemande à partir du dernier relevé enregistré.
 - Les dates d'archive sont en heure locale sans fuseau. L'heure ambiguë de fin d'heure d'été est
   résolue avec la date précédente.
 - La console garde environ 2560 relevés : une coupure plus longue perd les plus anciens.

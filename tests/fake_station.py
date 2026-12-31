@@ -31,6 +31,9 @@ class FakeStation:
         self.corrupt_page_once: int | None = None  # page index whose first transmission is corrupted
         self.drop_during_dmp_page: int | None = None
         self.drop_after_loops: int | None = None
+        # DMPAFT stamps the console fails to find: it then dumps its whole memory
+        self.unmatched_stamps: set[datetime] = set()
+        self.pages_sent = 0
         self.connections = 0
         self.refused = 0
         self._busy = False
@@ -136,6 +139,8 @@ class FakeStation:
         date, time_ = struct.unpack("<HH", stamp[:4])
         after = [i for i, (dt, _) in enumerate(self.archive)
                  if (davis_date(dt), davis_time(dt)) > (date, time_)]
+        if (date, time_) in {(davis_date(d), davis_time(d)) for d in self.unmatched_stamps}:
+            after = list(range(len(self.archive)))
         writer.write(ACK)
         if not after:
             writer.write(with_crc(struct.pack("<HH", 0, 0)))
@@ -162,6 +167,7 @@ class FakeStation:
                 writer.close()
                 return
             writer.write(to_send)
+            self.pages_sent += 1
             await writer.drain()
             reply = await reader.readexactly(1)
             if reply == NAK:

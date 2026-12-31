@@ -64,6 +64,12 @@ class Collector:
                 after = await self.db.latest_ts() or 0
                 chunk = await self._client.dmpaft_chunk(after, self.interval_min, self._chunk_pages)
                 inserted = await self._store(chunk.rows)
+                if inserted == 0 and not chunk.complete:
+                    # A console that does not find the requested date stamp dumps its whole
+                    # memory, oldest first. The last stored record is a stamp it gave us.
+                    chunk = await self._client.dmpaft_chunk(
+                        after, self.interval_min, self._chunk_pages, margin_s=0)
+                    inserted = await self._store(chunk.rows)
                 total += inserted
                 if chunk.complete:
                     break

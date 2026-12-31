@@ -26,6 +26,8 @@ container. The collector's parts:
   (1 sequence byte, 5 × 52-byte records, 4 unused, 2 CRC), acknowledged with `0x06`, `NAK 0x21` to retry,
   `ESC` to stop. The catch-up downloads in chunks and reads a live packet in between.
 - The console re-sends 2 h before the requested stamp; results are filtered to `ts > last stored`.
+- If that request brings nothing new (a console that does not find the stamp dumps its whole memory),
+  the collector asks again from the last stored record.
 - Archive timestamps are local time without zone. The ambiguous hour at the end of daylight saving is
   resolved with the previous timestamp (timestamps are monotonic).
 - The console memory holds about 2560 records; a longer outage loses the oldest records.

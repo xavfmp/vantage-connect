@@ -187,3 +187,20 @@ async def test_observation_hook_is_called_and_its_failure_is_survived(env):
     await wait_for(lambda: len(seen) >= 3)
     assert not task.done() and state.current() is not None
     task.cancel()
+
+
+async def test_catch_up_when_console_does_not_find_the_stamp_two_hours_back(env):
+    """The console then dumps its whole memory, oldest first: ask again from the last record."""
+    fs, db, state = env
+    fill(fs, 57)
+    c = collector(fs, db, state)
+    c._chunk_pages = 8
+    await connect_for_catchup(c)
+    await c.catch_up()
+    fill(fs, 3, start=datetime(2026, 7, 1, 12, 0) + timedelta(minutes=5 * 57))
+    fs.unmatched_stamps = {datetime(2026, 7, 1, 12, 0) + timedelta(minutes=5 * 56) - timedelta(hours=2)}
+    c._chunk_pages, fs.pages_sent = 6, 0
+    assert await c.catch_up() == 3
+    assert await count(db) == 60
+    assert fs.pages_sent <= 8  # one chunk of old records, then only the new ones
+    await c._client.close()

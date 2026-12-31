@@ -78,11 +78,14 @@ class DavisClient:
 
     async def wake(self) -> None:
         """Wake the console: send a newline (up to 3 tries) until it answers newline + carriage return."""
+        last = None
         for _ in range(3):
             await self._write(b"\n")
             try:
-                if await self._read(2) == b"\n\r":
+                reply = await self._read(2)
+                if reply == b"\n\r":
                     return
+                last = f"unexpected reply {reply!r}"
             except StationError as e:
                 last = e
                 if self._reader is None or self._reader.at_eof():
@@ -122,13 +125,14 @@ class DavisClient:
         return (await self.dmpaft_chunk(after_ts, interval_min, None)).rows
 
     async def dmpaft_chunk(self, after_ts: int, interval_min: int,
-                           max_pages: int | None) -> ArchiveChunk:
+                           max_pages: int | None,
+                           margin_s: int = STAMP_MARGIN_S) -> ArchiveChunk:
         """Download archive records after `after_ts`, stopping (ESC) after `max_pages` pages.
 
-        The console is asked for records from 2 h before `after_ts`, so `max_pages`
-        must be well above 5 pages for a chunked download to make progress.
+        The console is asked for records from `margin_s` (2 h) before `after_ts`, so
+        `max_pages` must be well above 5 pages for a chunked download to make progress.
         """
-        stamp_ts = max(after_ts - STAMP_MARGIN_S, MIN_STAMP_TS)
+        stamp_ts = max(after_ts - margin_s, MIN_STAMP_TS)
         local = datetime.fromtimestamp(stamp_ts, self.tz)
         date = local.day + local.month * 32 + (local.year - 2000) * 512
         await self._command("DMPAFT")

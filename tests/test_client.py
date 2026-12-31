@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: 0BSD
+import asyncio
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -150,3 +151,17 @@ async def test_connection_usable_after_aborted_chunk(station):
     obs = await c.read_loops(1)
     await c.close()
     assert obs[0]["temp_out_c"] == pytest.approx(20.22, abs=0.01)
+
+
+async def test_wake_reports_a_console_that_answers_garbage():
+    async def garbage(reader, writer):
+        while await reader.readline():
+            writer.write(b"xx")
+
+    server = await asyncio.start_server(garbage, "127.0.0.1", 0)
+    c = DavisClient("127.0.0.1", server.sockets[0].getsockname()[1], "Europe/Paris", 0.2, timeout=0.3)
+    await c.connect()
+    with pytest.raises(StationError, match="did not wake up"):
+        await c.wake()
+    await c.close()
+    server.close()
