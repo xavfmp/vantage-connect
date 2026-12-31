@@ -42,7 +42,7 @@ proxy in front (see [webgui.md](webgui.md)).
 docker compose pull && docker compose up -d
 ```
 
-To stay on a given version, set `VANTAGE_VERSION=0.1.0` in `.env`. Back up the database first:
+To stay on a given version, set `VANTAGE_VERSION=0.1.1` in `.env`. Back up the database first:
 copy `data/` while the collector is stopped.
 
 ---

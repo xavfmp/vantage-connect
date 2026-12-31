@@ -43,7 +43,7 @@ inverse devant (voir [webgui.md](webgui.md)).
 docker compose pull && docker compose up -d
 ```
 
-Pour rester sur une version donnée, mettez `VANTAGE_VERSION=0.1.0` dans `.env`. Sauvegardez d'abord
+Pour rester sur une version donnée, mettez `VANTAGE_VERSION=0.1.1` dans `.env`. Sauvegardez d'abord
 la base : copiez `data/` pendant que le collecteur est arrêté.
 
 ---

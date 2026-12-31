@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vantage-connect"
-version = "0.1.0"
+version = "0.1.1"
 description = "Lightweight WeeWX-like collector for Davis Vantage Pro2 (WeatherLinkIP)"
 license = "0BSD"
 license-files = ["LICENSE"]
